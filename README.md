@@ -1,6 +1,6 @@
 # Moss & Moon
 
-Moss & Moon is a Laravel virtual-pet game. The web app is the first platform; its PostgreSQL-backed Laravel models and services are intended to support the mobile API in a later phase.
+Moss & Moon is an original mixed-pet collection and care game built with Laravel. Its longer-term direction is an island-and-habitat progression loop, with original creatures, eggs, and art. The web app is the first platform; its PostgreSQL-backed Laravel models and services are intended to support the mobile API in a later phase.
 
 ## Current gameplay
 
@@ -10,6 +10,8 @@ Moss & Moon is a Laravel virtual-pet game. The web app is the first platform; it
 - Warm, clean, and comfort eggs to build care stats and hatching progress.
 - Hatch an egg after five care actions and when each care need is at least 70%.
 - Review adopted eggs, care levels, progress, and hatched companions in your garden.
+- Choose a cozy cage or a leash for each hatched pet, and switch between them anytime.
+- Feed, clean, play with, and let hatched pets rest; their needs change as game time passes.
 
 ## Local setup
 
@@ -46,4 +48,4 @@ Open `http://localhost:8000`. Automated tests use an isolated in-memory SQLite c
 
 ## Development status
 
-The initial web gameplay slice is authentication, egg adoption, egg care, and hatching. Pet care, illness, weather, mini-games, the shop, achievements, administration, REST API endpoints, and the Expo client remain future phases.
+The current web gameplay slice includes authentication, egg adoption and hatching, pet placement, and basic pet care with elapsed-time needs. Illness and treatment, weather, mini-games, the shop, achievements, administration, REST API endpoints, and the Expo client remain future work.

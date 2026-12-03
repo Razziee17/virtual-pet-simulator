@@ -64,11 +64,14 @@ class GameOnboardingTest extends TestCase
             'egg_id' => $egg->id,
             'user_id' => $user->id,
             'species' => 'Bunny',
+            'hunger' => 0,
+            'placement' => null,
         ]);
         $this->assertSame(5, $egg->careLogs()->count());
         $this->get(route('garden'))
             ->assertOk()
             ->assertSee('Meet Bunny!')
+            ->assertSee('Choose a home for your pet')
             ->assertSee('Choose an egg to adopt');
     }
 

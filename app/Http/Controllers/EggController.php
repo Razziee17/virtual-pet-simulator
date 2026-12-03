@@ -16,8 +16,14 @@ class EggController extends Controller
 {
     public function index(Request $request): View
     {
+        $eggs = $request->user()->eggs()->with(['eggType', 'pet'])->latest()->get();
+
+        foreach ($eggs as $egg) {
+            $egg->pet?->refreshNeeds();
+        }
+
         return view('garden', [
-            'eggs' => $request->user()->eggs()->with(['eggType', 'pet'])->latest()->get(),
+            'eggs' => $eggs,
             'eggTypes' => EggType::query()->orderBy('name')->get(),
         ]);
     }
@@ -78,11 +84,13 @@ class EggController extends Controller
                     'status' => 'hatched',
                     'hatched_at' => now(),
                 ]);
-                $egg->pet()->create([
+                $pet = $egg->pet()->create([
                     'user_id' => $request->user()->id,
                     'name' => $species,
                     'species' => $species,
                 ]);
+                $pet->last_needs_updated_at = now();
+                $pet->save();
             }
 
             return $egg->status === 'hatched';

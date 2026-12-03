@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\EggController;
+use App\Http\Controllers\PetCareController;
+use App\Http\Controllers\PetPlacementController;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/', 'welcome')->name('home');
@@ -17,5 +19,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/garden', [EggController::class, 'index'])->name('garden');
     Route::post('/eggs/{eggType}/adopt', [EggController::class, 'adopt'])->name('eggs.adopt');
     Route::post('/eggs/{egg}/care', [EggController::class, 'care'])->name('eggs.care');
+    Route::post('/pets/{pet}/care', [PetCareController::class, 'store'])->name('pets.care');
+    Route::put('/pets/{pet}/placement', [PetPlacementController::class, 'update'])->name('pets.placement');
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
 });

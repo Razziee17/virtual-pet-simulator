@@ -86,9 +86,85 @@
                     <span class="pet-face" aria-hidden="true">🐾</span>
                     <div>
                         <h3>Meet {{ $egg->pet->name }}!</h3>
-                        <p>Your {{ strtolower($egg->pet->species) }} is ready for its next adventure. Pet care is coming soon.</p>
+                        <p>Your {{ strtolower($egg->pet->species) }} is ready for its next adventure. Keep their needs balanced as time passes.</p>
                     </div>
                 </div>
+                <section class="pet-status" aria-label="Pet condition">
+                    <div class="placement-heading">
+                        <div>
+                            <h3>Pet care</h3>
+                            <p>Hunger rises over time; the other meters gradually fall.</p>
+                        </div>
+                    </div>
+                    <div class="pet-stat-grid">
+                        @foreach ([
+                            'Health' => $egg->pet->health,
+                            'Hunger' => $egg->pet->hunger,
+                            'Happiness' => $egg->pet->happiness,
+                            'Cleanliness' => $egg->pet->cleanliness,
+                            'Energy' => $egg->pet->energy,
+                        ] as $label => $value)
+                            <div class="stat">
+                                <div class="stat-label"><span>{{ $label }}</span><strong>{{ $value }}%</strong></div>
+                                <div class="stat-track" role="progressbar" aria-label="{{ $label }}" aria-valuenow="{{ $value }}" aria-valuemin="0" aria-valuemax="100">
+                                    <span class="{{ $label === 'Hunger' ? 'hunger-level' : '' }}" style="width: {{ $value }}%;"></span>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                    <div class="care-actions">
+                        @foreach ([
+                            'feed' => ['icon' => '🍓', 'label' => 'Feed'],
+                            'clean' => ['icon' => '🫧', 'label' => 'Clean'],
+                            'play' => ['icon' => '🧶', 'label' => 'Play'],
+                            'rest' => ['icon' => '💤', 'label' => 'Rest'],
+                        ] as $action => $careAction)
+                            <form method="POST" action="{{ route('pets.care', $egg->pet) }}">
+                                @csrf
+                                <input type="hidden" name="action" value="{{ $action }}">
+                                <button class="button small {{ $action === 'feed' ? '' : 'secondary' }}" type="submit">
+                                    {{ $careAction['icon'] }} {{ $careAction['label'] }}
+                                </button>
+                            </form>
+                        @endforeach
+                    </div>
+                    <p class="muted" style="margin:12px 0 0; font-size:12px;">Feeding lowers hunger, playing uses energy, and resting restores it. Neglected hunger or cleanliness can affect health.</p>
+                </section>
+                <section class="placement-panel" aria-label="Pet placement">
+                    <div class="placement-heading">
+                        <div>
+                            <h3>{{ $egg->pet->placement === null ? 'Choose a home for your pet' : 'Your pet is ready for an adventure' }}</h3>
+                            <p>You can switch your pet's setup anytime.</p>
+                        </div>
+                        @if ($egg->pet->placement !== null)
+                            <span class="tag">Current setup: {{ $egg->pet->placement === 'cage' ? 'Cozy cage' : 'Leash' }}</span>
+                        @endif
+                    </div>
+                    <div class="placement-options">
+                        @foreach ([
+                            'cage' => ['icon' => '🏡', 'name' => 'Cozy cage', 'description' => 'A safe little place to rest.'],
+                            'leash' => ['icon' => '🦮', 'name' => 'Leash', 'description' => 'Take your pet along on walks.'],
+                        ] as $placement => $option)
+                            <form method="POST" action="{{ route('pets.placement', $egg->pet) }}">
+                                @csrf
+                                @method('PUT')
+                                <input type="hidden" name="placement" value="{{ $placement }}">
+                                <button
+                                    class="placement-choice {{ $egg->pet->placement === $placement ? 'is-selected' : '' }}"
+                                    type="submit"
+                                    aria-pressed="{{ $egg->pet->placement === $placement ? 'true' : 'false' }}"
+                                >
+                                    <span class="placement-icon" aria-hidden="true">{{ $option['icon'] }}</span>
+                                    <span class="placement-copy">
+                                        <strong>{{ $option['name'] }}</strong>
+                                        <small>{{ $option['description'] }}</small>
+                                    </span>
+                                    <span class="placement-action">{{ $egg->pet->placement === $placement ? 'Selected' : 'Choose' }}</span>
+                                </button>
+                            </form>
+                        @endforeach
+                    </div>
+                </section>
             @endif
         </article>
     @empty
