@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\EggType;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rules\Password;
 use Illuminate\View\View;
 
@@ -24,16 +26,30 @@ class AuthController extends Controller
             'password' => ['required', 'confirmed', Password::defaults()],
         ]);
 
-        $user = User::create([
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-        ]);
+        $user = DB::transaction(function () use ($validated): User {
+            $user = User::create([
+                'name' => $validated['name'],
+                'email' => $validated['email'],
+                'password' => $validated['password'],
+            ]);
+            $eggType = EggType::query()->where('slug', 'meadow')->firstOrFail();
+            $adoptedAt = now();
+
+            $user->eggs()->create([
+                'egg_type_id' => $eggType->id,
+                'adopted_at' => $adoptedAt,
+                'last_cared_at' => $adoptedAt,
+            ]);
+
+            return $user;
+        });
 
         Auth::login($user);
         $request->session()->regenerate();
 
-        return redirect()->route('garden');
+        return redirect()
+            ->route('garden')
+            ->with('status', 'Your free first egg is waiting in your garden.');
     }
 
     public function showLoginForm(): View

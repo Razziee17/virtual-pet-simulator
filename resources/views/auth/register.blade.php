@@ -5,9 +5,9 @@
 @section('content')
 <div class="auth-wrap">
     <section class="auth-card">
-        <span class="eyebrow">Your garden is waiting</span>
+        <span class="eyebrow">Your first pet is waiting</span>
         <h1>Make a little room.</h1>
-        <p>Create an account and find out which tiny friend is waiting in an egg.</p>
+        <p>Create an account and find out which animal companion is waiting in an egg.</p>
 
         @if ($errors->any())
             <div class="alert error" role="alert">

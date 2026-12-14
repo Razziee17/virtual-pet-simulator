@@ -32,7 +32,7 @@
             <div class="field">
                 <label><input name="remember" type="checkbox" value="1" style="width:auto; min-height:0; margin-right:6px;"> Keep me signed in</label>
             </div>
-            <button class="button" type="submit">Sign in to my garden</button>
+            <button class="button" type="submit">Sign in to my pet home</button>
         </form>
         <div class="auth-foot">New here? <a href="{{ route('register') }}">Create an account</a></div>
     </section>

@@ -1,16 +1,20 @@
 @extends('layouts.game')
 
-@section('title', 'My garden')
+@section('title', 'My pets')
 
 @section('content')
-<div class="container page">
+<div class="container page" data-garden-page>
     <div class="page-heading">
         <div>
-            <span class="eyebrow">Your cozy corner</span>
-            <h1>Hello, {{ auth()->user()->name }} 🌱</h1>
-            <p>Every visit and every little act of care helps a new friend grow.</p>
+            <span class="eyebrow">Your pet home</span>
+            <h1>Hello, {{ auth()->user()->name }} 🐾</h1>
+            <p>Care for your one companion at a time and keep them safe every day.</p>
         </div>
-        <a class="button secondary" href="{{ route('home') }}">Visit the welcome page</a>
+        <div class="actions">
+            <span class="inventory-pill" aria-label="Coin balance">🪙 {{ $coinBalance }} coins</span>
+            <span class="inventory-pill" aria-label="Medicine supplies">{{ $medicineCount }} medicine supplies</span>
+            <a class="button secondary" href="{{ route('mini-games.index') }}">Play for coins</a>
+        </div>
     </div>
 
     @if (session('status'))
@@ -27,26 +31,39 @@
         </div>
     @endif
 
-    <h2 class="section-title">Your little friends</h2>
+    <h2 class="section-title">Your eggs and pets</h2>
     @forelse ($eggs as $egg)
-        <article class="card garden-card" style="margin-bottom:16px;">
+        @php
+            $pet = $egg->pet;
+            $careDeadline = ($egg->last_cared_at ?? $egg->adopted_at)->copy()->addHours(24);
+        @endphp
+        <article id="egg-{{ $egg->id }}" class="card garden-card" style="margin-bottom:16px;">
             <div class="garden-card-top">
                 <div class="garden-title">
-                    <span class="egg-icon" style="background: {{ $egg->eggType->shell_color }}33;" aria-hidden="true">{{ $egg->eggType->emoji }}</span>
+                    <span class="egg-icon" style="background: {{ $egg->eggType->shell_color }}33;" aria-hidden="true">🥚</span>
                     <div>
                         <h2>{{ $egg->eggType->name }}</h2>
                         <p>Adopted {{ $egg->adopted_at->diffForHumans() }}</p>
                     </div>
                 </div>
-                <span class="tag">{{ $egg->status === 'hatched' ? 'Hatched' : 'Needs care' }}</span>
+                <span class="tag">
+                    @if ($egg->status === 'rotten')
+                        Rotten
+                    @elseif ($pet?->died_at !== null)
+                        Pet passed away
+                    @elseif ($egg->status === 'hatched')
+                        Hatched
+                    @else
+                        Needs care
+                    @endif
+                </span>
             </div>
 
             @if ($egg->status === 'incubating')
                 <div class="egg-care-scene">
                     <x-egg-interaction
                         :name="$egg->eggType->name"
-                        :emoji="$egg->eggType->emoji"
-                        :variant="$egg->eggType->slug"
+                        :color="$egg->eggType->shell_color"
                     />
                 </div>
                 <div class="progress-wrap">
@@ -81,12 +98,41 @@
                     </form>
                 </div>
                 <p class="muted" style="margin:15px 0 0; font-size:12px;">For a safe hatch, fill the progress bar and keep every care need at 70% or higher.</p>
-            @else
+                <p class="muted" style="margin:8px 0 0; font-size:12px;">Care for this egg before {{ $careDeadline->format('M j, g:i A') }}. Eggs left without care for 24 hours will rot.</p>
+            @elseif ($egg->status === 'rotten')
+                <div class="life-panel" role="status">
+                    <h3>This egg has gone rotten</h3>
+                    <p>It was left without care for 24 hours. Play mini-games to earn coins for a replacement egg.</p>
+                </div>
+            @elseif ($pet !== null && $pet->died_at !== null)
                 <div class="pet-reveal">
-                    <span class="pet-face" aria-hidden="true">🐾</span>
+                    <x-pet-model :species="$pet->species" :pet-id="$pet->id" :coat-color="$pet->coat_color" />
                     <div>
-                        <h3>Meet {{ $egg->pet->name }}!</h3>
-                        <p>Your {{ strtolower($egg->pet->species) }} is ready for its next adventure. Keep their needs balanced as time passes.</p>
+                        <h3>{{ $pet->name }} passed away</h3>
+                        <p>Your companion went without care for 24 hours. You can earn coins and adopt another egg.</p>
+                    </div>
+                </div>
+                <div class="life-panel" role="status">
+                    <h3>Companion lost</h3>
+                    <p>Care for your pet at least once every 24 hours to keep them healthy and safe.</p>
+                </div>
+            @elseif ($pet !== null)
+                <div class="pet-reveal">
+                    <x-pet-model
+                        :species="$pet->species"
+                        :action="session('pet_action')"
+                        :pet-id="$pet->id"
+                        :coat-color="$pet->coat_color"
+                        :egg-color="$egg->eggType->shell_color"
+                    />
+                    <div>
+                        @if (session('pet_action') === 'hatch')
+                            <h3 data-hatch-title>Your egg is hatching!</h3>
+                            <p data-hatch-message>A surprise friend is breaking out of the shell.</p>
+                        @else
+                            <h3>Meet {{ $pet->name }}!</h3>
+                            <p>Your {{ strtolower($pet->species) }} is ready for its next adventure. Keep their needs balanced as time passes.</p>
+                        @endif
                     </div>
                 </div>
                 <section class="pet-status" aria-label="Pet condition">
@@ -98,11 +144,11 @@
                     </div>
                     <div class="pet-stat-grid">
                         @foreach ([
-                            'Health' => $egg->pet->health,
-                            'Hunger' => $egg->pet->hunger,
-                            'Happiness' => $egg->pet->happiness,
-                            'Cleanliness' => $egg->pet->cleanliness,
-                            'Energy' => $egg->pet->energy,
+                            'Health' => $pet->health,
+                            'Hunger' => $pet->hunger,
+                            'Happiness' => $pet->happiness,
+                            'Cleanliness' => $pet->cleanliness,
+                            'Energy' => $pet->energy,
                         ] as $label => $value)
                             <div class="stat">
                                 <div class="stat-label"><span>{{ $label }}</span><strong>{{ $value }}%</strong></div>
@@ -112,6 +158,24 @@
                             </div>
                         @endforeach
                     </div>
+                    @php($illness = $pet->illnessDetails())
+                    @if ($illness !== null)
+                        <div class="illness-panel" role="status">
+                            <h4>{{ $illness['name'] }}</h4>
+                            <p>Symptoms: {{ implode(', ', $illness['symptoms']) }}.</p>
+                            @if ($pet->needsCareBeforeTreatment())
+                                <p>Care for your pet’s hunger or cleanliness before treatment.</p>
+                            @elseif ($medicineCount > 0)
+                                <form method="POST" action="{{ route('pets.care', $pet) }}">
+                                    @csrf
+                                    <input type="hidden" name="action" value="treat">
+                                    <button class="button small" type="submit">🩹 Give medicine</button>
+                                </form>
+                            @else
+                                <p>You are out of medicine. Visit the shop when it opens.</p>
+                            @endif
+                        </div>
+                    @endif
                     <div class="care-actions">
                         @foreach ([
                             'feed' => ['icon' => '🍓', 'label' => 'Feed'],
@@ -119,7 +183,7 @@
                             'play' => ['icon' => '🧶', 'label' => 'Play'],
                             'rest' => ['icon' => '💤', 'label' => 'Rest'],
                         ] as $action => $careAction)
-                            <form method="POST" action="{{ route('pets.care', $egg->pet) }}">
+                            <form method="POST" action="{{ route('pets.care', $pet) }}">
                                 @csrf
                                 <input type="hidden" name="action" value="{{ $action }}">
                                 <button class="button small {{ $action === 'feed' ? '' : 'secondary' }}" type="submit">
@@ -128,16 +192,18 @@
                             </form>
                         @endforeach
                     </div>
-                    <p class="muted" style="margin:12px 0 0; font-size:12px;">Feeding lowers hunger, playing uses energy, and resting restores it. Neglected hunger or cleanliness can affect health.</p>
+                    <p class="muted" style="margin:12px 0 0; font-size:12px;">Feeding lowers hunger, playing uses energy, and resting restores it. Care for your pet at least once every 24 hours.</p>
+                    @php($petDeadline = ($pet->last_cared_at ?? $pet->created_at)->copy()->addHours(24))
+                    <p class="muted" style="margin:8px 0 0; font-size:12px;">Next care deadline: {{ $petDeadline->format('M j, g:i A') }}.</p>
                 </section>
                 <section class="placement-panel" aria-label="Pet placement">
                     <div class="placement-heading">
                         <div>
-                            <h3>{{ $egg->pet->placement === null ? 'Choose a home for your pet' : 'Your pet is ready for an adventure' }}</h3>
+                            <h3>{{ $pet->placement === null ? 'Choose a home for your pet' : 'Your pet is ready for an adventure' }}</h3>
                             <p>You can switch your pet's setup anytime.</p>
                         </div>
-                        @if ($egg->pet->placement !== null)
-                            <span class="tag">Current setup: {{ $egg->pet->placement === 'cage' ? 'Cozy cage' : 'Leash' }}</span>
+                        @if ($pet->placement !== null)
+                            <span class="tag">Current setup: {{ $pet->placement === 'cage' ? 'Cozy cage' : 'Leash' }}</span>
                         @endif
                     </div>
                     <div class="placement-options">
@@ -145,21 +211,21 @@
                             'cage' => ['icon' => '🏡', 'name' => 'Cozy cage', 'description' => 'A safe little place to rest.'],
                             'leash' => ['icon' => '🦮', 'name' => 'Leash', 'description' => 'Take your pet along on walks.'],
                         ] as $placement => $option)
-                            <form method="POST" action="{{ route('pets.placement', $egg->pet) }}">
+                            <form method="POST" action="{{ route('pets.placement', $pet) }}">
                                 @csrf
                                 @method('PUT')
                                 <input type="hidden" name="placement" value="{{ $placement }}">
                                 <button
-                                    class="placement-choice {{ $egg->pet->placement === $placement ? 'is-selected' : '' }}"
+                                    class="placement-choice {{ $pet->placement === $placement ? 'is-selected' : '' }}"
                                     type="submit"
-                                    aria-pressed="{{ $egg->pet->placement === $placement ? 'true' : 'false' }}"
+                                    aria-pressed="{{ $pet->placement === $placement ? 'true' : 'false' }}"
                                 >
                                     <span class="placement-icon" aria-hidden="true">{{ $option['icon'] }}</span>
                                     <span class="placement-copy">
                                         <strong>{{ $option['name'] }}</strong>
                                         <small>{{ $option['description'] }}</small>
                                     </span>
-                                    <span class="placement-action">{{ $egg->pet->placement === $placement ? 'Selected' : 'Choose' }}</span>
+                                    <span class="placement-action">{{ $pet->placement === $placement ? 'Selected' : 'Choose' }}</span>
                                 </button>
                             </form>
                         @endforeach
@@ -170,7 +236,7 @@
     @empty
         <div class="card empty-state">
             <div class="empty-emoji" aria-hidden="true">🪺</div>
-            <h3>Your garden is ready for its first egg</h3>
+            <h3>Your pet home is ready for its first egg</h3>
             <p>Choose a shell below to begin your little adventure.</p>
         </div>
     @endforelse
@@ -180,17 +246,28 @@
         @foreach ($eggTypes as $eggType)
             <article class="card egg-card">
                 <div class="egg-card-head">
-                    <span class="egg-icon" style="background: {{ $eggType->shell_color }};" aria-hidden="true">{{ $eggType->emoji }}</span>
+                    <span class="egg-icon" style="background: {{ $eggType->shell_color }};" aria-hidden="true">🥚</span>
                     <div>
                         <h3>{{ $eggType->name }}</h3>
-                        <span class="muted" style="font-size:12px;">A new mystery awaits</span>
+                        <span class="muted" style="font-size:12px;">{{ $hasAdoptedEgg ? "{$eggType->price} coins" : 'Free first egg' }}</span>
                     </div>
                 </div>
                 <p>{{ $eggType->description }}</p>
-                <p><strong>Possible friends:</strong> {{ implode(', ', $eggType->possible_pets) }}</p>
                 <form method="POST" action="{{ route('eggs.adopt', $eggType) }}">
                     @csrf
-                    <button class="button small" type="submit">Adopt this egg</button>
+                    <button
+                        class="button small"
+                        type="submit"
+                        @disabled($hasActiveCompanion || ($hasAdoptedEgg && $coinBalance < $eggType->price))
+                    >
+                        @if ($hasActiveCompanion)
+                            Care for your companion first
+                        @elseif ($hasAdoptedEgg && $coinBalance < $eggType->price)
+                            Earn more coins to adopt
+                        @else
+                            {{ $hasAdoptedEgg ? "Adopt for {$eggType->price} coins" : 'Adopt your free egg' }}
+                        @endif
+                    </button>
                 </form>
             </article>
         @endforeach

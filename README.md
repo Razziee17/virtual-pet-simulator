@@ -1,17 +1,21 @@
-# Moss & Moon
+# Paw & Hatch
 
-Moss & Moon is an original mixed-pet collection and care game built with Laravel. Its longer-term direction is an island-and-habitat progression loop, with original creatures, eggs, and art. The web app is the first platform; its PostgreSQL-backed Laravel models and services are intended to support the mobile API in a later phase.
+Paw & Hatch is an original virtual pet care game built with Laravel. Players care for one mysterious egg at a time and discover a randomly selected real-animal companion only after it hatches. The web app is the first platform; its PostgreSQL-backed Laravel models and services are intended to support the mobile API in a later phase.
 
 ## Current gameplay
 
 - Register and sign in to a persistent player account.
-- Adopt one of three themed eggs, each with its own possible hatchlings.
+- Receive one free egg on sign-up; a random dog, cat, rabbit, or bird appears only when it hatches. Birds have a 10% hatch chance, and each pet gets a random coat color.
 - Rotate the original 3D-style egg model by dragging and tap it to see it react.
 - Warm, clean, and comfort eggs to build care stats and hatching progress.
 - Hatch an egg after five care actions and when each care need is at least 70%.
-- Review adopted eggs, care levels, progress, and hatched companions in your garden.
+- Eggs left without care for 24 hours rot. Replacement eggs cost 500 coins.
+- Review egg care, progress, and interactive Three.js pet models in your pet home.
 - Choose a cozy cage or a leash for each hatched pet, and switch between them anytime.
-- Feed, clean, play with, and let hatched pets rest; their needs change as game time passes.
+- Feed, clean, play with, and let hatched pets rest; idle and care-action animations play in the pet home.
+- Pets left without care for 24 hours pass away; their needs also change as game time passes.
+- Neglect can cause Tummy Trouble or Skin Irritation; symptoms appear in the garden and treatment consumes medicine from the player's starter supply.
+- Play Treat Shuffle and Pet Trivia to earn coins toward replacement eggs.
 
 ## Local setup
 
@@ -48,4 +52,4 @@ Open `http://localhost:8000`. Automated tests use an isolated in-memory SQLite c
 
 ## Development status
 
-The current web gameplay slice includes authentication, egg adoption and hatching, pet placement, and basic pet care with elapsed-time needs. Illness and treatment, weather, mini-games, the shop, achievements, administration, REST API endpoints, and the Expo client remain future work.
+The current web gameplay slice includes authentication, one active egg or pet per player, egg rot and pet-death timers, a coin-based replacement egg economy, two playable mini-games, egg adoption and hatching, pet placement and care, elapsed-time needs, action animations, and basic illness treatment using a limited starter medicine supply. Dynamic weather, a replenishable shop and inventory, achievements, administration, REST API endpoints, and the Expo client remain future work. Pet models and the hatch sequence use procedural Three.js geometry; egg-care illustrations remain CSS 3D-style prototypes.

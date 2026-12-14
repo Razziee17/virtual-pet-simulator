@@ -21,7 +21,7 @@ class StorePetCareRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'action' => ['required', Rule::in(['feed', 'clean', 'play', 'rest'])],
+            'action' => ['required', Rule::in(['feed', 'clean', 'play', 'rest', 'treat'])],
         ];
     }
 }

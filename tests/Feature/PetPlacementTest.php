@@ -26,7 +26,7 @@ class PetPlacementTest extends TestCase
             ->assertSee('Leash');
 
         $this->put(route('pets.placement', $pet), ['placement' => 'cage'])
-            ->assertRedirect(route('garden'))
+            ->assertRedirect(route('garden').'#egg-'.$pet->egg_id)
             ->assertSessionHas('status', "Your pet's home has been updated.");
 
         $this->assertDatabaseHas('pets', [
@@ -39,7 +39,7 @@ class PetPlacementTest extends TestCase
             ->assertSee('Current setup: Cozy cage');
 
         $this->put(route('pets.placement', $pet), ['placement' => 'leash'])
-            ->assertRedirect(route('garden'))
+            ->assertRedirect(route('garden').'#egg-'.$pet->egg_id)
             ->assertSessionHas('status', "Your pet's home has been updated.");
 
         $this->assertDatabaseHas('pets', [
@@ -97,12 +97,12 @@ class PetPlacementTest extends TestCase
     private function createHatchedPet(User $owner): Pet
     {
         $eggType = EggType::query()->create([
-            'name' => 'Meadow Egg',
+            'name' => 'Pawprint Egg',
             'slug' => 'meadow',
-            'description' => 'A green egg.',
-            'emoji' => '🌱',
-            'shell_color' => '#d8edc8',
-            'accent_color' => '#56895a',
+            'description' => 'A warm speckled egg.',
+            'emoji' => '🐾',
+            'shell_color' => '#f7dfcf',
+            'accent_color' => '#b9634d',
             'possible_pets' => ['Bunny'],
             'hatch_actions_required' => 5,
         ]);

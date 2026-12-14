@@ -28,6 +28,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'medicine_count' => 'integer',
+            'coins' => 'integer',
         ];
     }
 
@@ -39,5 +41,10 @@ class User extends Authenticatable
     public function pets(): HasMany
     {
         return $this->hasMany(Pet::class);
+    }
+
+    public function miniGameRounds(): HasMany
+    {
+        return $this->hasMany(MiniGameRound::class);
     }
 }
