@@ -31,6 +31,7 @@ class EggController extends Controller
         return view('garden', [
             'eggs' => $eggs,
             'eggTypes' => EggType::query()->orderBy('name')->get(),
+            'foodCount' => $user->food_count,
             'medicineCount' => $user->medicine_count,
             'coinBalance' => $user->coins,
             'hasAdoptedEgg' => $user->eggs()->exists(),

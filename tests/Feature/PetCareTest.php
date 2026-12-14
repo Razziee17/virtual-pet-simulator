@@ -45,6 +45,77 @@ class PetCareTest extends TestCase
 
             $this->assertDatabaseHas('pets', ['id' => $pet->id] + $expectedNeeds);
         }
+
+        $this->assertDatabaseHas('users', ['id' => $owner->id, 'food_count' => 2]);
+    }
+
+    public function test_feeding_requires_food_from_the_player_inventory(): void
+    {
+        $owner = User::factory()->create(['food_count' => 0]);
+        $pet = $this->createHatchedPet($owner, ['hunger' => 70]);
+
+        $this->actingAs($owner)
+            ->from(route('garden'))
+            ->post(route('pets.care', $pet), ['action' => 'feed'])
+            ->assertRedirect(route('garden'))
+            ->assertSessionHasErrors([
+                'action' => 'You are out of food. Visit the shop to buy more.',
+            ]);
+
+        $this->assertDatabaseHas('users', ['id' => $owner->id, 'food_count' => 0]);
+        $this->assertDatabaseHas('pets', ['id' => $pet->id, 'hunger' => 70]);
+    }
+
+    public function test_a_player_can_name_a_pet_and_the_name_is_kept_in_its_memorial(): void
+    {
+        $owner = User::factory()->create();
+        $pet = $this->createHatchedPet($owner);
+
+        $this->actingAs($owner)
+            ->put(route('pets.name', $pet), ['name' => 'Milo & Paws'])
+            ->assertRedirect(route('garden').'#egg-'.$pet->egg_id)
+            ->assertSessionHas('status', 'Your pet is now named Milo & Paws.');
+
+        $this->assertDatabaseHas('pets', ['id' => $pet->id, 'name' => 'Milo & Paws']);
+
+        $pet->last_cared_at = now()->subHours(25);
+        $pet->save();
+
+        $this->get(route('garden'))
+            ->assertOk()
+            ->assertSee('data-pet-deceased="true"', false)
+            ->assertSee('data-pet-name="Milo &amp; Paws"', false)
+            ->assertSee('aria-label="In loving memory of Milo &amp; Paws. 3D grave. Drag to look around."', false);
+    }
+
+    public function test_a_pet_cannot_be_renamed_after_it_dies(): void
+    {
+        $owner = User::factory()->create();
+        $pet = $this->createHatchedPet($owner, ['died_at' => now()->subHour()]);
+
+        $this->actingAs($owner)
+            ->put(route('pets.name', $pet), ['name' => 'New Name'])
+            ->assertRedirect(route('garden'))
+            ->assertSessionHasErrors([
+                'name' => 'A pet’s name is memorialized when it passes away.',
+            ]);
+
+        $this->assertDatabaseHas('pets', ['id' => $pet->id, 'name' => 'Bunny']);
+    }
+
+    public function test_pet_names_are_escaped_when_rendered_in_the_garden(): void
+    {
+        $owner = User::factory()->create();
+        $pet = $this->createHatchedPet($owner);
+
+        $this->actingAs($owner)
+            ->put(route('pets.name', $pet), ['name' => '<script>x</script>'])
+            ->assertRedirect(route('garden').'#egg-'.$pet->egg_id);
+
+        $this->get(route('garden'))
+            ->assertOk()
+            ->assertSee('data-pet-name="&lt;script&gt;x&lt;/script&gt;"', false)
+            ->assertDontSee('<script>x</script>', false);
     }
 
     public function test_care_actions_keep_pet_needs_within_their_bounds(): void
@@ -228,7 +299,7 @@ class PetCareTest extends TestCase
             ->post(route('pets.care', $pet), ['action' => 'treat'])
             ->assertRedirect(route('garden'))
             ->assertSessionHasErrors([
-                'action' => 'You are out of medicine. Visit the shop when it opens.',
+                'action' => 'You are out of medicine. Visit the shop to buy more.',
             ]);
 
         $this->assertDatabaseHas('pets', [
@@ -341,6 +412,12 @@ class PetCareTest extends TestCase
             ->get(route('garden'))
             ->assertOk()
             ->assertSee('passed away')
+            ->assertSee('data-pet-deceased="true"', false)
+            ->assertSee('data-pet-name="Bunny"', false)
+            ->assertSee('data-pet-died-at="'.now()->subHours(1)->format('M j, Y').'"', false)
+            ->assertSee('In loving memory of Bunny. 3D grave. Drag to look around.')
+            ->assertSee('Drag to look around the memorial')
+            ->assertSee('A little memorial for your companion.')
             ->assertSee('500 coins');
 
         $this->assertDatabaseHas('pets', [

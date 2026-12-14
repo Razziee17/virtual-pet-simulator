@@ -8,7 +8,7 @@
         <div>
             <span class="eyebrow">Play and earn</span>
             <h1>Mini-games</h1>
-            <p>Win coins to save for a replacement egg.</p>
+            <p>Pick a game, earn coins, and stock up on treats for your pet.</p>
         </div>
         <span class="inventory-pill" aria-label="Coin balance">🪙 {{ auth()->user()->coins }} coins</span>
     </div>
@@ -20,7 +20,7 @@
     <div class="game-grid">
         @foreach ($games as $slug => $game)
             <article class="card game-card">
-                <span class="eyebrow">{{ $slug === 'treat-shuffle' ? 'Quick game' : 'Knowledge game' }}</span>
+                <span class="eyebrow">{{ $game['category'] }}</span>
                 <h2>{{ $game['name'] }}</h2>
                 <p>{{ $game['description'] }}</p>
                 <p><strong>Reward: {{ $game['reward'] }} coins</strong> for a correct answer.</p>
@@ -38,7 +38,7 @@
             <h2 class="section-title">Recent rounds</h2>
             @foreach ($rounds as $round)
                 <div class="game-round-row">
-                    <span>{{ $round->game === 'treat-shuffle' ? 'Treat Shuffle' : 'Pet Trivia' }}</span>
+                    <span>{{ $games[$round->game]['name'] }}</span>
                     <span>
                         @if ($round->completed_at === null)
                             {{ $round->expires_at->isPast() ? 'Expired' : 'In progress' }}

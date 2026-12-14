@@ -28,6 +28,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'food_count' => 'integer',
             'medicine_count' => 'integer',
             'coins' => 'integer',
         ];

@@ -12,8 +12,10 @@
         </div>
         <div class="actions">
             <span class="inventory-pill" aria-label="Coin balance">🪙 {{ $coinBalance }} coins</span>
+            <span class="inventory-pill" aria-label="Food portions">{{ $foodCount }} food portions</span>
             <span class="inventory-pill" aria-label="Medicine supplies">{{ $medicineCount }} medicine supplies</span>
             <a class="button secondary" href="{{ route('mini-games.index') }}">Play for coins</a>
+            <a class="button secondary" href="{{ route('shop.index') }}">Visit shop</a>
         </div>
     </div>
 
@@ -106,10 +108,17 @@
                 </div>
             @elseif ($pet !== null && $pet->died_at !== null)
                 <div class="pet-reveal">
-                    <x-pet-model :species="$pet->species" :pet-id="$pet->id" :coat-color="$pet->coat_color" />
+                    <x-pet-model
+                        :species="$pet->species"
+                        :pet-id="$pet->id"
+                        :coat-color="$pet->coat_color"
+                        :deceased="true"
+                        :pet-name="$pet->name"
+                        :died-at="$pet->died_at->format('M j, Y')"
+                    />
                     <div>
                         <h3>{{ $pet->name }} passed away</h3>
-                        <p>Your companion went without care for 24 hours. You can earn coins and adopt another egg.</p>
+                        <p>A little memorial for your companion. You can earn coins and adopt another egg when you are ready.</p>
                     </div>
                 </div>
                 <div class="life-panel" role="status">
@@ -124,6 +133,7 @@
                         :pet-id="$pet->id"
                         :coat-color="$pet->coat_color"
                         :egg-color="$egg->eggType->shell_color"
+                        :pet-name="$pet->name"
                     />
                     <div>
                         @if (session('pet_action') === 'hatch')
@@ -135,6 +145,25 @@
                         @endif
                     </div>
                 </div>
+                <form class="pet-name-form" method="POST" action="{{ route('pets.name', $pet) }}">
+                    @csrf
+                    @method('PUT')
+                    <label for="pet-name-{{ $pet->id }}">Your pet's name</label>
+                    <div class="pet-name-controls">
+                        <input
+                            id="pet-name-{{ $pet->id }}"
+                            type="text"
+                            name="name"
+                            value="{{ old('name', $pet->name) }}"
+                            maxlength="32"
+                            required
+                        >
+                        <button class="button small" type="submit">Save name</button>
+                    </div>
+                    @error('name')
+                        <p class="form-error" role="alert">{{ $message }}</p>
+                    @enderror
+                </form>
                 <section class="pet-status" aria-label="Pet condition">
                     <div class="placement-heading">
                         <div>
@@ -172,7 +201,7 @@
                                     <button class="button small" type="submit">🩹 Give medicine</button>
                                 </form>
                             @else
-                                <p>You are out of medicine. Visit the shop when it opens.</p>
+                                <p>You are out of medicine. <a href="{{ route('shop.index') }}">Buy a medicine dose</a>.</p>
                             @endif
                         </div>
                     @endif
@@ -183,16 +212,20 @@
                             'play' => ['icon' => '🧶', 'label' => 'Play'],
                             'rest' => ['icon' => '💤', 'label' => 'Rest'],
                         ] as $action => $careAction)
-                            <form method="POST" action="{{ route('pets.care', $pet) }}">
-                                @csrf
-                                <input type="hidden" name="action" value="{{ $action }}">
-                                <button class="button small {{ $action === 'feed' ? '' : 'secondary' }}" type="submit">
-                                    {{ $careAction['icon'] }} {{ $careAction['label'] }}
-                                </button>
-                            </form>
+                            @if ($action === 'feed' && $foodCount < 1)
+                                <a class="button small" href="{{ route('shop.index') }}">Buy food</a>
+                            @else
+                                <form method="POST" action="{{ route('pets.care', $pet) }}">
+                                    @csrf
+                                    <input type="hidden" name="action" value="{{ $action }}">
+                                    <button class="button small {{ $action === 'feed' ? '' : 'secondary' }}" type="submit">
+                                        {{ $careAction['icon'] }} {{ $careAction['label'] }}
+                                    </button>
+                                </form>
+                            @endif
                         @endforeach
                     </div>
-                    <p class="muted" style="margin:12px 0 0; font-size:12px;">Feeding lowers hunger, playing uses energy, and resting restores it. Care for your pet at least once every 24 hours.</p>
+                    <p class="muted" style="margin:12px 0 0; font-size:12px;">Each meal uses one food portion. Playing uses energy, and resting restores it. Care for your pet at least once every 24 hours.</p>
                     @php($petDeadline = ($pet->last_cared_at ?? $pet->created_at)->copy()->addHours(24))
                     <p class="muted" style="margin:8px 0 0; font-size:12px;">Next care deadline: {{ $petDeadline->format('M j, g:i A') }}.</p>
                 </section>

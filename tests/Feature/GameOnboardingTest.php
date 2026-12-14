@@ -102,6 +102,7 @@ class GameOnboardingTest extends TestCase
             ->assertSee('data-pet-id="'.$egg->pet->id.'"', false)
             ->assertSee('data-pet-coat-color="#e6d8cf"', false)
             ->assertSee('data-pet-action="hatch"', false)
+            ->assertSee('data-pet-deceased="false"', false)
             ->assertSee('data-pet-canvas', false)
             ->assertDontSee('pet-model__body', false)
             ->assertSee('Choose a home for your pet')

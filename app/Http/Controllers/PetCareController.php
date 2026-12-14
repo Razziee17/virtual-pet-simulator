@@ -16,7 +16,11 @@ class PetCareController extends Controller
         $validated = $request->validated();
 
         $result = DB::transaction(function () use ($request, $pet, $validated): array {
-            $ownedPet = $request->user()->pets()
+            $user = User::query()
+                ->whereKey($request->user()->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+            $ownedPet = $user->pets()
                 ->whereKey($pet->getKey())
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -25,6 +29,16 @@ class PetCareController extends Controller
 
             if ($ownedPet->died_at !== null) {
                 return ['name' => $ownedPet->name, 'died' => true];
+            }
+
+            if ($validated['action'] === 'feed') {
+                if ($user->food_count < 1) {
+                    throw ValidationException::withMessages([
+                        'action' => 'You are out of food. Visit the shop to buy more.',
+                    ]);
+                }
+
+                $user->decrement('food_count');
             }
 
             if ($validated['action'] === 'treat') {
@@ -40,14 +54,9 @@ class PetCareController extends Controller
                     ]);
                 }
 
-                $user = User::query()
-                    ->whereKey($request->user()->getKey())
-                    ->lockForUpdate()
-                    ->firstOrFail();
-
                 if ($user->medicine_count < 1) {
                     throw ValidationException::withMessages([
-                        'action' => 'You are out of medicine. Visit the shop when it opens.',
+                        'action' => 'You are out of medicine. Visit the shop to buy more.',
                     ]);
                 }
 

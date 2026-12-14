@@ -100,6 +100,7 @@
         .pet-stat-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 9px; margin-top: 14px; }
         .pet-model-stage { display: grid; width: min(340px, 46%); height: 290px; flex: 0 0 min(340px, 46%); place-items: center; }
         .pet-model-viewer { position: relative; width: 100%; height: 100%; overflow: hidden; border: 1px solid rgba(212, 193, 169, .6); border-radius: 20px; background: radial-gradient(ellipse at 50% 76%, #f7eddc 0, #fffaf3 55%, #f5e9dd 100%); }
+        .pet-model-viewer--memorial { background: radial-gradient(ellipse at 50% 75%, #d7ddc9 0, #edf0e7 56%, #f3efe7 100%); }
         .pet-model-viewer canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; cursor: grab; touch-action: none; }
         .pet-model-viewer canvas.is-dragging { cursor: grabbing; }
         .pet-model-hint { position: absolute; right: 8px; bottom: 8px; left: 8px; z-index: 1; color: #766b64; text-align: center; font-size: 11px; pointer-events: none; }
@@ -160,6 +161,20 @@
         .field label { display: block; margin-bottom: 7px; font-size: 13px; font-weight: 700; }
         .field input { width: 100%; min-height: 46px; padding: 0 13px; border: 1px solid #dfe3da; border-radius: 12px; outline: none; background: #fff; color: var(--ink); }
         .field input:focus { border-color: #78977b; box-shadow: 0 0 0 3px #78977b20; }
+        .pet-name-form { display: grid; gap: 8px; max-width: 430px; margin: 14px 0; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fcfcf8; }
+        .pet-name-form label { font-size: 13px; font-weight: 700; }
+        .pet-name-controls { display: flex; gap: 8px; }
+        .pet-name-controls input { width: 100%; min-width: 0; min-height: 40px; padding: 0 12px; border: 1px solid #dfe3da; border-radius: 10px; outline: none; }
+        .pet-name-controls input:focus { border-color: #78977b; box-shadow: 0 0 0 3px #78977b20; }
+        .form-error { margin: 0; color: #9f4935; font-size: 12px; }
+        .shop-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+        .shop-card { padding: 22px; }
+        .shop-card h2 { margin: 8px 0; }
+        .shop-card p { color: var(--muted); line-height: 1.6; }
+        .shop-card form { display: grid; gap: 12px; margin-top: 16px; }
+        .shop-card label { display: grid; gap: 6px; font-size: 13px; font-weight: 700; }
+        .shop-card select { min-height: 42px; padding: 0 10px; border: 1px solid #dfe3da; border-radius: 10px; background: white; color: var(--ink); }
+        .shop-card .button { justify-self: start; }
         .auth-card .button { width: 100%; margin-top: 9px; }
         .auth-foot { margin-top: 20px; text-align: center; color: var(--muted); font-size: 13px; }
         .auth-foot a { color: var(--accent-dark); font-weight: 700; }
@@ -175,7 +190,7 @@
             .egg-art { min-height: 290px; }
             .egg-interaction { min-height: 290px; }
 
-            .feature-row, .egg-grid { grid-template-columns: 1fr; }
+            .feature-row, .egg-grid, .shop-grid { grid-template-columns: 1fr; }
             .pet-preview-grid { grid-template-columns: 1fr; }
             .pet-stat-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
             .page-heading { align-items: start; flex-direction: column; }
@@ -188,6 +203,7 @@
             .stat-grid { grid-template-columns: 1fr; }
             .pet-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .placement-options { grid-template-columns: 1fr; }
+            .pet-name-controls { align-items: stretch; flex-direction: column; }
             .placement-heading { align-items: start; flex-direction: column; }
             .garden-card { padding: 17px; }
             .garden-card-top { align-items: start; }
@@ -212,6 +228,7 @@
             @auth
                 <a href="{{ route('garden') }}">My pets</a>
                 <a href="{{ route('mini-games.index') }}">Mini-games</a>
+                <a href="{{ route('shop.index') }}">Shop</a>
                 <span class="inventory-pill" aria-label="Coin balance">🪙 {{ auth()->user()->coins }}</span>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf

@@ -69,7 +69,10 @@ if (gardenPage) {
             updatedPage.querySelectorAll('[data-pet-viewer]').forEach((viewer) => {
                 const currentViewer = currentViewers.get(viewer.dataset.petId);
 
-                if (currentViewer) {
+                if (
+                    currentViewer
+                    && currentViewer.dataset.petDeceased === viewer.dataset.petDeceased
+                ) {
                     currentViewer.dataset.petAction = viewer.dataset.petAction;
                     const placeholder = updatedPage.ownerDocument.createComment('');
                     viewer.replaceWith(placeholder);

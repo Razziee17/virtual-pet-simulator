@@ -36,6 +36,67 @@ const birdLooks = {
     duckling: { body: 0xf6d84b, belly: 0xffe979, head: 0xf6d84b, wing: 0xffe979, wingTip: 0xf0c532, tail: 0xf0c532, beak: 0xef8b31, cheek: 0xfff2c6, scale: 0.82 },
 };
 
+const coatTextures = new Map();
+const memorialTextures = new Set();
+
+function createCoatTexture(pattern) {
+    if (coatTextures.has(pattern)) {
+        return coatTextures.get(pattern);
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 512;
+    canvas.height = 256;
+    const context = canvas.getContext('2d');
+    context.fillStyle = '#fafafa';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+
+    let seed = pattern === 'fur' ? 7919 : 104729;
+    const random = () => {
+        seed = (seed * 16807) % 2147483647;
+
+        return (seed - 1) / 2147483646;
+    };
+
+    if (pattern === 'fur') {
+        for (let index = 0; index < 1800; index += 1) {
+            const x = random() * canvas.width;
+            const y = random() * canvas.height;
+            const length = 4 + random() * 13;
+            const shade = Math.floor(218 + random() * 37);
+            context.strokeStyle = `rgba(${shade}, ${shade}, ${shade}, ${0.12 + random() * 0.16})`;
+            context.lineWidth = 0.35 + random() * 0.6;
+            context.beginPath();
+            context.moveTo(x, y);
+            context.quadraticCurveTo(x + (random() - 0.5) * 2, y + length * 0.5, x + (random() - 0.5) * 4, y + length);
+            context.stroke();
+        }
+    } else {
+        for (let row = 0; row < 20; row += 1) {
+            for (let column = -1; column < 34; column += 1) {
+                const x = column * 16 + (row % 2) * 8;
+                const y = row * 13;
+                const shade = Math.floor(218 + random() * 37);
+                context.strokeStyle = `rgba(${shade}, ${shade}, ${shade}, 0.22)`;
+                context.lineWidth = 0.7;
+                context.beginPath();
+                context.moveTo(x - 6, y + 7);
+                context.quadraticCurveTo(x, y - 2, x + 6, y + 7);
+                context.stroke();
+            }
+        }
+    }
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.wrapS = THREE.RepeatWrapping;
+    texture.wrapT = THREE.RepeatWrapping;
+    texture.anisotropy = 4;
+    coatTextures.set(pattern, texture);
+
+    return texture;
+}
+
 function findLook(species, looks, fallback) {
     const name = species.toLowerCase();
     const key = Object.keys(looks).find((candidate) => name.includes(candidate));
@@ -61,8 +122,20 @@ function animalKind(species) {
     return 'bird';
 }
 
-function material(color, roughness = 0.84) {
+function material(color, roughness = 0.68) {
     return new THREE.MeshStandardMaterial({ color, roughness });
+}
+
+function coatMaterial(color, pattern = 'fur') {
+    return new THREE.MeshPhysicalMaterial({
+        color,
+        map: createCoatTexture(pattern),
+        bumpMap: createCoatTexture(pattern),
+        bumpScale: pattern === 'fur' ? 0.018 : 0.009,
+        roughness: pattern === 'fur' ? 0.92 : 0.74,
+        clearcoat: pattern === 'fur' ? 0 : 0.08,
+        clearcoatRoughness: 0.82,
+    });
 }
 
 function parseHexColor(value) {
@@ -71,10 +144,33 @@ function parseHexColor(value) {
         : null;
 }
 
-function sphere(radius, color, scale = [1, 1, 1]) {
+function sphere(radius, color, scale = [1, 1, 1], pattern = null) {
+    const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(radius, 48, 32),
+        pattern === null ? material(color) : coatMaterial(color, pattern),
+    );
+    mesh.scale.set(...scale);
+
+    return mesh;
+}
+
+function furSphere(radius, color, scale = [1, 1, 1]) {
+    return sphere(radius, color, scale, 'fur');
+}
+
+function featherSphere(radius, color, scale = [1, 1, 1]) {
+    return sphere(radius, color, scale, 'feather');
+}
+
+function eyeSphere(radius, color, scale = [1, 1, 1]) {
     const mesh = new THREE.Mesh(
         new THREE.SphereGeometry(radius, 32, 24),
-        material(color),
+        new THREE.MeshPhysicalMaterial({
+            color,
+            roughness: 0.18,
+            clearcoat: 1,
+            clearcoatRoughness: 0.08,
+        }),
     );
     mesh.scale.set(...scale);
 
@@ -93,7 +189,7 @@ function addEyes(parent, color, spacing, y, z, size = 0.085) {
 
     [-1, 1].forEach((side) => {
         const eye = new THREE.Group();
-        add(eye, sphere(size, color, [1, 1.1, 0.6]), 0, 0, 0);
+        add(eye, eyeSphere(size, color, [1, 1.1, 0.6]), 0, 0, 0);
         add(eye, sphere(size * 0.3, 0xffffff, [1, 1, 0.7]), size * 0.3, size * 0.35, size * 0.65);
         add(parent, eye, side * spacing, y, z);
         eyes.push(eye);
@@ -111,13 +207,13 @@ function buildDog(species, parent, coatColor) {
     const headY = (look.legs ?? 0.6) + 0.95;
     const headZ = 0.95 * length;
     const bodyGroup = add(dog, new THREE.Group(), 0, bodyY, 0);
-    const body = add(bodyGroup, sphere(0.7, look.fur, [0.95, look.fluffy ? 0.95 : 0.78, 1.45 * length]), 0, 0, 0);
+    const body = add(bodyGroup, furSphere(0.7, look.fur, [0.95, look.fluffy ? 0.95 : 0.78, 1.45 * length]), 0, 0, 0);
 
-    add(bodyGroup, sphere(0.45, look.chest, [0.95, 1.05, 0.78]), 0, 0.06, 0.77 * length);
+    add(bodyGroup, furSphere(0.45, look.chest, [0.95, 1.05, 0.78]), 0, 0.06, 0.77 * length);
 
     if (look.fluffy) {
         [-1, 1].forEach((side) => {
-            add(bodyGroup, sphere(0.42, look.fur, [1, 1, 0.85]), side * 0.48, 0.15, -0.55);
+            add(bodyGroup, furSphere(0.42, look.fur, [1, 1, 0.85]), side * 0.48, 0.15, -0.55);
         });
     }
 
@@ -128,9 +224,9 @@ function buildDog(species, parent, coatColor) {
             const lengthLeg = look.legs ?? 0.6;
             add(leg, new THREE.Mesh(
                 new THREE.CylinderGeometry(0.12, 0.14, lengthLeg, 16),
-                material(look.fur),
+                coatMaterial(look.fur),
             ), 0, lengthLeg / 2, 0);
-            add(leg, sphere(0.16, look.chest, [1, 0.55, 1.25]), 0, 0.06, 0.06);
+            add(leg, furSphere(0.16, look.chest, [1, 0.55, 1.25]), 0, 0.06, 0.06);
             add(dog, leg, side * 0.35, 0, z);
             legs.push({ group: leg, side, isFront: z > 0 });
         });
@@ -138,21 +234,27 @@ function buildDog(species, parent, coatColor) {
 
     const head = new THREE.Group();
     add(bodyGroup, head, 0, headY - bodyY, headZ);
-    head.add(sphere(0.5, look.fur, [1, 1, 0.95]));
-    add(head, sphere(0.24, look.cheeks ?? look.chest, [1.1, 0.8, 1]), 0, -0.17, 0.4);
-    add(head, sphere(0.09, 0x28232b, [1.2, 0.9, 0.8]), 0, -0.07, 0.64);
+    head.add(furSphere(0.5, look.fur, [1, 1, 0.95]));
+    add(head, furSphere(0.24, look.cheeks ?? look.chest, [1.1, 0.8, 1]), 0, -0.17, 0.4);
+    add(head, eyeSphere(0.09, 0x28232b, [1.2, 0.9, 0.8]), 0, -0.07, 0.64);
+
+    const jaw = new THREE.Group();
+    add(jaw, sphere(0.13, 0x44343a, [1, 0.42, 0.8]), 0, -0.29, 0.45);
+    add(jaw, sphere(0.055, 0xe58c9b, [0.8, 0.3, 0.7]), 0, -0.34, 0.52);
+    head.add(jaw);
+    jaw.visible = false;
 
     const eyes = addEyes(head, look.eyes ?? 0x28232b, 0.2, 0.12, 0.43, 0.075);
     const ears = [];
     [-1, 1].forEach((side) => {
         const ear = new THREE.Group();
         if (look.ears === 'floppy') {
-            add(ear, sphere(0.22, look.earColor ?? look.fur, [0.68, 1.55, 0.75]), 0, -0.2, 0);
+            add(ear, furSphere(0.22, look.earColor ?? look.fur, [0.68, 1.55, 0.75]), 0, -0.2, 0);
             ear.rotation.z = side * 0.25;
         } else {
             const outerEar = new THREE.Mesh(
                 new THREE.ConeGeometry(0.21, 0.62, 4),
-                material(look.earColor ?? look.fur),
+                coatMaterial(look.earColor ?? look.fur),
             );
             add(ear, outerEar, 0, 0.24, 0);
             add(ear, new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.4, 4), material(0xe58c9b)), 0, 0.2, 0.08);
@@ -164,7 +266,7 @@ function buildDog(species, parent, coatColor) {
 
     if (look.mask) {
         [-1, 1].forEach((side) => {
-            add(head, sphere(0.1, look.chest, [0.8, 1.5, 0.35]), side * 0.13, 0.12, 0.48);
+            add(head, furSphere(0.1, look.chest, [0.8, 1.5, 0.35]), side * 0.13, 0.12, 0.48);
         });
     }
 
@@ -177,16 +279,16 @@ function buildDog(species, parent, coatColor) {
     if (look.tail === 'curl' || look.tail === 'pom') {
         for (let index = 0; index < 6; index += 1) {
             const progress = index / 5;
-            add(tail, sphere(0.16 - progress * 0.035, look.fur), 0, Math.sin(progress * Math.PI * 0.8) * 0.38, progress * 0.52);
+            add(tail, furSphere(0.16 - progress * 0.035, look.fur), 0, Math.sin(progress * Math.PI * 0.8) * 0.38, progress * 0.52);
         }
     } else {
-        add(tail, sphere(0.12, look.fur, [0.85, 0.85, 2.7]), 0, 0, -0.27);
+        add(tail, furSphere(0.12, look.fur, [0.85, 0.85, 2.7]), 0, 0, -0.27);
     }
 
     parent.add(dog);
     body.userData.baseScaleY = body.scale.y;
 
-    return { root: dog, body, bodyGroup, head, eyes, ears, tail, legs, kind: 'dog' };
+    return { root: dog, body, bodyGroup, head, eyes, ears, tail, legs, jaw, kind: 'dog' };
 }
 
 function buildCat(species, parent, rabbit = false, coatColor = null) {
@@ -194,51 +296,57 @@ function buildCat(species, parent, rabbit = false, coatColor = null) {
     const furColor = coatColor ?? (rabbit ? 0xe6d8cf : look.fur);
     const animal = new THREE.Group();
     const bodyGroup = add(animal, new THREE.Group(), 0, 0.92, -0.1);
-    const body = add(bodyGroup, sphere(0.78, furColor, [0.95, 0.95, 1.25]), 0, 0, 0);
-    add(bodyGroup, sphere(0.4, look.chest, [1, 1.15, 0.7]), 0, -0.17, 0.65);
+    const body = add(bodyGroup, furSphere(0.78, furColor, [0.95, 0.95, 1.25]), 0, 0, 0);
+    add(bodyGroup, furSphere(0.4, look.chest, [1, 1.15, 0.7]), 0, -0.17, 0.65);
 
     const legs = [];
     [-1, 1].forEach((side) => {
         const haunch = add(animal, new THREE.Group(), side * 0.62, 0.37, 0.2);
-        haunch.add(sphere(0.34, furColor, [1, 0.78, 1.1]));
+        haunch.add(furSphere(0.34, furColor, [1, 0.78, 1.1]));
         legs.push({ group: haunch, side, isFront: false });
 
         const paw = add(animal, new THREE.Group(), side * 0.32, 0.17, 0.8);
-        paw.add(sphere(0.2, look.chest, [1, 0.55, 1.2]));
+        paw.add(furSphere(0.2, look.chest, [1, 0.55, 1.2]));
         legs.push({ group: paw, side, isFront: true });
     });
 
     const head = new THREE.Group();
     add(bodyGroup, head, 0, 0.98, 0.53);
-    head.add(sphere(0.58, furColor));
-    add(head, sphere(0.28, look.chest, [1.15, 0.78, 0.7]), 0, -0.22, 0.43);
-    add(head, sphere(0.07, 0x55383b, [1.1, 0.85, 0.7]), 0, -0.08, 0.68);
+    head.add(furSphere(0.58, furColor));
+    add(head, furSphere(0.28, look.chest, [1.15, 0.78, 0.7]), 0, -0.22, 0.43);
+    add(head, eyeSphere(0.07, 0x55383b, [1.1, 0.85, 0.7]), 0, -0.08, 0.68);
+
+    const jaw = new THREE.Group();
+    add(jaw, sphere(0.12, 0x49343b, [1, 0.38, 0.72]), 0, -0.32, 0.46);
+    add(jaw, sphere(0.05, 0xe58c9b, [0.8, 0.28, 0.65]), 0, -0.36, 0.52);
+    head.add(jaw);
+    jaw.visible = false;
 
     const eyes = addEyes(head, look.eyes, 0.24, 0.08, 0.51, 0.085);
     const ears = [];
     [-1, 1].forEach((side) => {
         const ear = new THREE.Group();
         const earHeight = rabbit ? 0.9 : 0.56;
-        add(ear, sphere(0.2, rabbit ? furColor : (look.points ?? furColor), [0.58, earHeight, 0.36]), 0, earHeight * 0.45, 0);
+        add(ear, furSphere(0.2, rabbit ? furColor : (look.points ?? furColor), [0.58, earHeight, 0.36]), 0, earHeight * 0.45, 0);
         add(ear, sphere(0.11, 0xeaa9b5, [0.5, earHeight * 0.72, 0.28]), 0, earHeight * 0.42, 0.08);
         add(head, ear, side * 0.38, rabbit ? 0.27 : 0.38, -0.02);
         ears.push({ group: ear, side, base: ear.rotation.z });
     });
 
     if (look.patches) {
-        add(bodyGroup, sphere(0.31, look.patches[0], [1, 0.85, 0.5]), -0.63, 0.18, 0.28);
-        add(head, sphere(0.22, look.patches[1], [1, 0.8, 0.5]), 0.32, 0.34, 0.28);
+        add(bodyGroup, furSphere(0.31, look.patches[0], [1, 0.85, 0.5]), -0.63, 0.18, 0.28);
+        add(head, furSphere(0.22, look.patches[1], [1, 0.8, 0.5]), 0.32, 0.34, 0.28);
     } else if (look.stripes) {
         [-1, 1].forEach((side) => {
-            add(bodyGroup, sphere(0.1, look.points, [0.55, 1.3, 0.35]), side * 0.68, 0.13, 0.48);
+            add(bodyGroup, furSphere(0.1, look.points, [0.55, 1.3, 0.35]), side * 0.68, 0.13, 0.48);
         });
-        add(head, sphere(0.08, look.points, [0.45, 1.4, 0.3]), 0, 0.47, 0.48);
+        add(head, furSphere(0.08, look.points, [0.45, 1.4, 0.3]), 0, 0.47, 0.48);
     } else if (look.points) {
         [-1, 1].forEach((side) => {
-            add(bodyGroup, sphere(0.17, look.points, [0.75, 0.75, 0.6]), side * 0.64, 0.03, 0.35);
+            add(bodyGroup, furSphere(0.17, look.points, [0.75, 0.75, 0.6]), side * 0.64, 0.03, 0.35);
         });
         [-1, 1].forEach((side) => {
-            add(head, sphere(0.2, look.points, [1, 0.8, 0.5]), side * 0.34, 0.24, 0.28);
+            add(head, furSphere(0.2, look.points, [1, 0.8, 0.5]), side * 0.34, 0.24, 0.28);
         });
     }
 
@@ -246,13 +354,13 @@ function buildCat(species, parent, rabbit = false, coatColor = null) {
     add(bodyGroup, tail, 0.56, 0.13, -0.74);
     for (let index = 0; index < 7; index += 1) {
         const progress = index / 6;
-        add(tail, sphere(0.13 - progress * 0.025, furColor), progress * 0.38, progress * 0.23, -progress * 0.22);
+        add(tail, furSphere(0.13 - progress * 0.025, furColor), progress * 0.38, progress * 0.23, -progress * 0.22);
     }
 
     parent.add(animal);
     body.userData.baseScaleY = body.scale.y;
 
-    return { root: animal, body, bodyGroup, head, eyes, ears, tail, legs, kind: rabbit ? 'rabbit' : 'cat' };
+    return { root: animal, body, bodyGroup, head, eyes, ears, tail, legs, jaw, kind: rabbit ? 'rabbit' : 'cat' };
 }
 
 function buildBird(species, parent, coatColor) {
@@ -279,13 +387,13 @@ function buildBird(species, parent, coatColor) {
     add(parent, perch, 0, 0.74, 0);
 
     const bodyGroup = add(bird, new THREE.Group(), 0, 1.72, 0);
-    const body = add(bodyGroup, sphere(0.68, look.body, [0.82, 1.1, 0.72]), 0, 0, 0);
-    add(bodyGroup, sphere(0.5, look.belly, [0.86, 0.9, 0.5]), 0, -0.1, 0.31);
+    const body = add(bodyGroup, featherSphere(0.68, look.body, [0.82, 1.1, 0.72]), 0, 0, 0);
+    add(bodyGroup, featherSphere(0.5, look.belly, [0.86, 0.9, 0.5]), 0, -0.1, 0.31);
     const head = new THREE.Group();
     add(bodyGroup, head, 0, 0.98, 0.08);
-    head.add(sphere(0.48, look.head));
+    head.add(featherSphere(0.48, look.head));
     if (look.cap) {
-        add(head, sphere(0.49, look.cap, [1, 0.52, 1]), 0, 0.2, -0.03);
+        add(head, featherSphere(0.49, look.cap, [1, 0.52, 1]), 0, 0.2, -0.03);
     }
     if (look.crest) {
         for (let index = -1; index <= 1; index += 1) {
@@ -295,7 +403,7 @@ function buildBird(species, parent, coatColor) {
         }
     }
     if (look.cheek) {
-        [-1, 1].forEach((side) => add(head, sphere(0.15, look.cheek, [1, 1, 0.45]), side * 0.34, -0.12, 0.34));
+        [-1, 1].forEach((side) => add(head, featherSphere(0.15, look.cheek, [1, 1, 0.45]), side * 0.34, -0.12, 0.34));
     }
 
     const eyes = addEyes(head, 0x19171a, 0.27, 0.08, 0.38, 0.105);
@@ -311,13 +419,18 @@ function buildBird(species, parent, coatColor) {
     const wings = [];
     [-1, 1].forEach((side) => {
         const wing = new THREE.Group();
-        add(wing, sphere(0.42, look.wing, [0.38, 1.08, 0.55]), 0, -0.38, 0);
-        add(wing, sphere(0.29, look.wingTip, [0.3, 0.85, 0.45]), 0, -0.94, 0.02);
+        add(wing, featherSphere(0.42, look.wing, [0.38, 1.08, 0.55]), 0, -0.38, 0);
+        add(wing, featherSphere(0.29, look.wingTip, [0.3, 0.85, 0.45]), 0, -0.94, 0.02);
         add(bodyGroup, wing, side * 0.58, 0.33, 0.05);
         wings.push({ group: wing, side });
     });
 
-    add(bodyGroup, sphere(0.25, look.tail, [0.48, 1.5, 0.24]), 0, -0.7, -0.48).rotation.x = -0.22;
+    const tail = add(bodyGroup, new THREE.Group(), 0, -0.62, -0.43);
+    [-1, 0, 1].forEach((side) => {
+        const feather = featherSphere(0.15, look.tail, [0.55, 1.5, 0.25]);
+        feather.rotation.z = side * 0.18;
+        add(tail, feather, side * 0.13, -0.12, -0.05);
+    });
     [-1, 1].forEach((side) => {
         const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.38, 10), material(0xd28a53));
         add(bird, leg, side * 0.2, 0.9, 0.08);
@@ -327,7 +440,7 @@ function buildBird(species, parent, coatColor) {
     parent.add(bird);
     body.userData.baseScaleY = body.scale.y;
 
-    return { root: bird, body, bodyGroup, head, eyes, wings, beak, kind: 'bird' };
+    return { root: bird, body, bodyGroup, head, eyes, wings, beak, tail, kind: 'bird' };
 }
 
 function buildSceneEnvironment(scene, kind) {
@@ -335,6 +448,7 @@ function buildSceneEnvironment(scene, kind) {
     const floor = new THREE.Mesh(new THREE.CircleGeometry(3.6, 56), material(floorColor));
     floor.rotation.x = -Math.PI / 2;
     floor.position.y = -0.015;
+    floor.receiveShadow = true;
     scene.add(floor);
 
     const shadow = new THREE.Mesh(
@@ -343,6 +457,7 @@ function buildSceneEnvironment(scene, kind) {
     );
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.008;
+    shadow.material.depthWrite = false;
     scene.add(shadow);
 
     if (kind !== 'bird') {
@@ -542,6 +657,126 @@ function createActivityProps(parent, kind) {
     return { bowl, food, toy, bubbles, drops };
 }
 
+function buildMemorial(parent, petName, diedAt) {
+    const memorial = new THREE.Group();
+    const soil = new THREE.Mesh(
+        new THREE.SphereGeometry(1, 40, 28),
+        material(0x75634f, 1),
+    );
+    soil.scale.set(1.35, 0.17, 0.82);
+    add(memorial, soil, 0, 0.08, 0.2);
+
+    const stoneMaterial = new THREE.MeshStandardMaterial({
+        color: 0xb8b6ad,
+        roughness: 0.92,
+        metalness: 0.02,
+    });
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.62, 0.18, 0.72), stoneMaterial);
+    add(memorial, plinth, 0, 0.2, 0);
+
+    const outline = new THREE.Shape();
+    outline.moveTo(-0.62, 0);
+    outline.lineTo(-0.62, 1.05);
+    outline.bezierCurveTo(-0.62, 1.42, -0.34, 1.56, 0, 1.56);
+    outline.bezierCurveTo(0.34, 1.56, 0.62, 1.42, 0.62, 1.05);
+    outline.lineTo(0.62, 0);
+    outline.closePath();
+
+    const headstone = new THREE.Mesh(
+        new THREE.ExtrudeGeometry(outline, {
+            depth: 0.18,
+            bevelEnabled: true,
+            bevelSegments: 3,
+            steps: 1,
+            bevelSize: 0.045,
+            bevelThickness: 0.04,
+            curveSegments: 14,
+        }),
+        stoneMaterial,
+    );
+    headstone.position.set(0, 0.27, -0.09);
+    headstone.castShadow = true;
+    headstone.receiveShadow = true;
+    memorial.add(headstone);
+
+    const plaqueCanvas = document.createElement('canvas');
+    plaqueCanvas.width = 512;
+    plaqueCanvas.height = 320;
+    const plaqueContext = plaqueCanvas.getContext('2d');
+    plaqueContext.fillStyle = '#aaa99f';
+    plaqueContext.fillRect(0, 0, plaqueCanvas.width, plaqueCanvas.height);
+    plaqueContext.strokeStyle = '#77766f';
+    plaqueContext.lineWidth = 5;
+    plaqueContext.strokeRect(14, 14, plaqueCanvas.width - 28, plaqueCanvas.height - 28);
+    plaqueContext.textAlign = 'center';
+    plaqueContext.fillStyle = '#55564f';
+    plaqueContext.font = 'italic 27px Georgia, serif';
+    plaqueContext.fillText('In loving memory', 256, 68);
+    plaqueContext.fillStyle = '#343630';
+    plaqueContext.font = 'bold 42px Georgia, serif';
+    plaqueContext.fillText(petName, 256, 144, 440);
+    plaqueContext.fillStyle = '#55564f';
+    plaqueContext.font = 'italic 25px Georgia, serif';
+    plaqueContext.fillText('Forever in our hearts', 256, 202);
+    plaqueContext.font = '22px Georgia, serif';
+    plaqueContext.fillText(diedAt, 256, 254);
+
+    const plaqueTexture = new THREE.CanvasTexture(plaqueCanvas);
+    plaqueTexture.colorSpace = THREE.SRGBColorSpace;
+    plaqueTexture.anisotropy = 4;
+    memorialTextures.add(plaqueTexture);
+    const plaque = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.98, 0.62),
+        new THREE.MeshStandardMaterial({
+            map: plaqueTexture,
+            roughness: 0.92,
+            metalness: 0.02,
+        }),
+    );
+    add(memorial, plaque, 0, 1.12, 0.105);
+
+    const stemMaterial = material(0x4e7951);
+    const petalMaterial = material(0xe9d9cc);
+    const flowerCenterMaterial = material(0xe2b85f);
+    [-1, 1].forEach((side) => {
+        const flower = new THREE.Group();
+        add(memorial, flower, side * 0.88, 0.14, 0.53);
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.025, 0.28, 8), stemMaterial);
+        add(flower, stem, 0, 0.14, 0);
+        add(flower, furSphere(0.11, 0x73936a, [1.7, 0.35, 0.55]), side * -0.06, 0.13, 0);
+
+        for (let petal = 0; petal < 6; petal += 1) {
+            const angle = petal / 6 * Math.PI * 2;
+            add(flower, sphere(0.055, petalMaterial, [0.8, 0.55, 1]), Math.cos(angle) * 0.075, 0.32, Math.sin(angle) * 0.075);
+        }
+        add(flower, sphere(0.045, flowerCenterMaterial), 0, 0.33, 0);
+    });
+
+    const fireflies = Array.from({ length: 4 }, (_, index) => {
+        const light = new THREE.Mesh(
+            new THREE.SphereGeometry(0.035, 12, 10),
+            new THREE.MeshBasicMaterial({
+                color: 0xffe6a1,
+                transparent: true,
+                opacity: 0.8,
+                depthWrite: false,
+            }),
+        );
+        const center = new THREE.Vector3(
+            (index % 2 === 0 ? -1 : 1) * (0.78 + (index % 3) * 0.12),
+            0.72 + (index % 3) * 0.22,
+            0.18 - (index % 2) * 0.32,
+        );
+        memorial.add(light);
+
+        return { light, center, phase: index * 1.7 };
+    });
+
+    parent.add(memorial);
+
+    return { root: memorial, fireflies, plaqueTexture };
+}
+
 function createViewer(viewer) {
     const canvas = viewer.querySelector('[data-pet-canvas]');
     const context = canvas.getContext('webgl2', { alpha: true, antialias: true });
@@ -558,6 +793,8 @@ function createViewer(viewer) {
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(36, 1, 0.1, 100);
@@ -567,17 +804,44 @@ function createViewer(viewer) {
     scene.add(new THREE.HemisphereLight(0xfff7eb, 0x858d76, 2.15));
     const sunlight = new THREE.DirectionalLight(0xffffff, 2.5);
     sunlight.position.set(3.5, 6, 4.5);
+    sunlight.castShadow = true;
+    sunlight.shadow.mapSize.set(1024, 1024);
+    sunlight.shadow.camera.left = -4;
+    sunlight.shadow.camera.right = 4;
+    sunlight.shadow.camera.top = 5;
+    sunlight.shadow.camera.bottom = -2;
+    sunlight.shadow.bias = -0.00025;
+    sunlight.shadow.normalBias = 0.025;
     scene.add(sunlight);
     const fillLight = new THREE.DirectionalLight(0xffd8c0, 0.85);
     fillLight.position.set(-4, 3, 1);
     scene.add(fillLight);
+    const rimLight = new THREE.DirectionalLight(0xd8e8ff, 0.7);
+    rimLight.position.set(-2, 4, -4);
+    scene.add(rimLight);
 
     const group = new THREE.Group();
     scene.add(group);
     const species = viewer.dataset.petSpecies || 'Puppy';
     const kind = animalKind(species);
+    const isDeceased = viewer.dataset.petDeceased === 'true';
     const shadow = buildSceneEnvironment(group, kind);
-    const pet = buildPet(species, group, parseHexColor(viewer.dataset.petCoatColor));
+    const pet = isDeceased
+        ? { root: new THREE.Group(), kind }
+        : buildPet(species, group, parseHexColor(viewer.dataset.petCoatColor));
+    if (isDeceased) {
+        pet.root.visible = false;
+        group.add(pet.root);
+    }
+    pet.root.traverse((object) => {
+        if (object.isMesh) {
+            object.castShadow = true;
+            object.receiveShadow = true;
+        }
+    });
+    const memorial = isDeceased
+        ? buildMemorial(group, viewer.dataset.petName || species, viewer.dataset.petDiedAt || '')
+        : null;
     const activityProps = createActivityProps(group, kind);
     let action = viewer.dataset.petAction || '';
     let hatchEgg = null;
@@ -596,6 +860,7 @@ function createViewer(viewer) {
     let tapAt = -10;
     const startTime = performance.now();
     let actionStartedAt = startTime;
+    const idlePhase = ((Number(viewer.dataset.petId) || species.length) * 2.399) % (Math.PI * 2);
 
     function startHatchSequence() {
         if (hatchEgg === null) {
@@ -693,7 +958,7 @@ function createViewer(viewer) {
         const actionWeight = actionActive
             ? Math.min(1, actionElapsed / 600, (actionDuration - actionElapsed) / 600)
             : 0;
-        const actionMotion = Math.sin(actionSeconds * Math.PI * 1.25);
+        const actionMotion = Math.sin(actionSeconds * Math.PI * 1.25 + idlePhase);
         const restPose = action === 'rest' ? actionWeight : 0;
         const feedPose = action === 'feed' ? actionWeight : 0;
         const cleanPose = action === 'clean' ? actionWeight : 0;
@@ -702,88 +967,102 @@ function createViewer(viewer) {
         const jump = tapElapsed >= 0 && tapElapsed < 0.72
             ? Math.sin((tapElapsed / 0.72) * Math.PI) * 0.72
             : 0;
+        const playStride = Math.max(0, Math.sin(actionSeconds * 2.1 + idlePhase)) ** 5;
         const actionJump = actionActive && ['play', 'treat'].includes(action)
-            ? Math.max(0, actionMotion) * 0.55
+            ? (action === 'play' ? playStride * 0.38 : Math.max(0, actionMotion) * 0.32)
             : 0;
         const idleRotation = performance.now() - lastInteraction > 2600
-            ? Math.sin(time * 0.45) * 0.2
+            ? Math.sin(time * 0.32 + idlePhase) * 0.1
+                + Math.sin(time * 0.83 + idlePhase * 1.7) * 0.025
             : 0;
+        const breathRate = restPose > 0.1 ? 1.05 : 1.65;
+        const breath = Math.sin(time * breathRate + idlePhase);
+        const idleWeight = 1 - actionWeight;
 
         group.rotation.y = rotationY + idleRotation;
         group.rotation.x = rotationX;
-        pet.root.position.y = jump + actionJump - restPose * 0.16;
+        pet.root.position.y = jump + actionJump - restPose * 0.16 + breath * 0.008 * idleWeight;
         pet.root.rotation.z = cleanPose * Math.sin(actionSeconds * 18) * 0.07;
 
         if (pet.body) {
             pet.body.scale.y = pet.body.userData.baseScaleY
-                * (1 + Math.sin(time * 2.4) * 0.008 - restPose * 0.1);
+                * (1 + breath * 0.012 * idleWeight - restPose * 0.08);
         }
         if (pet.bodyGroup) {
             const bodyPitch = action === 'feed'
-                ? 0.16
+                ? 0.1
                 : action === 'clean'
-                    ? -0.18
+                    ? -0.12
                     : action === 'rest'
-                        ? 0.3
+                        ? 0.22
                         : action === 'play'
-                            ? Math.sin(actionSeconds * 8) * 0.13
+                            ? Math.sin(actionSeconds * 4.5 + idlePhase) * 0.09
                             : 0;
-            pet.bodyGroup.rotation.x = bodyPitch * actionWeight + Math.sin(time * 1.2) * 0.012;
+            pet.bodyGroup.rotation.x = bodyPitch * actionWeight + breath * 0.009 * idleWeight;
         }
         if (pet.head) {
             const headActionPitch = action === 'feed'
-                ? (kind === 'bird' ? 0.48 : 0.38) + Math.sin(actionSeconds * 12) * 0.12
+                ? (kind === 'bird' ? 0.38 : 0.3) + Math.sin(actionSeconds * 7.5 + idlePhase) * 0.07
                 : action === 'clean'
-                    ? 0.3 + Math.sin(actionSeconds * 10) * 0.12
+                    ? 0.22 + Math.sin(actionSeconds * 6.5 + idlePhase) * 0.07
                     : action === 'rest'
-                        ? 0.24
+                        ? 0.2
                         : action === 'play'
-                            ? Math.sin(actionSeconds * 7) * 0.24
+                            ? Math.sin(actionSeconds * 4.2 + idlePhase) * 0.14
                             : action === 'treat'
-                                ? 0.32 + Math.sin(actionSeconds * 10) * 0.1
+                                ? 0.25 + Math.sin(actionSeconds * 6 + idlePhase) * 0.06
                                 : 0;
-            const idleHeadPitch = Math.sin(time * 1.15) * 0.035;
-            pet.head.rotation.x = idleHeadPitch * (1 - actionWeight) + headActionPitch * actionWeight;
-            pet.head.rotation.y = Math.sin(time * 0.7) * 0.025 * (1 - actionWeight)
-                + (action === 'play' ? Math.sin(actionSeconds * 5) * 0.15 : 0) * actionWeight;
-            pet.head.rotation.z = Math.sin(time * 0.8) * 0.025 * (1 - actionWeight)
-                + (action === 'clean' ? Math.sin(actionSeconds * 9) * 0.07 : 0) * actionWeight;
+            const idleHeadPitch = Math.sin(time * 0.73 + idlePhase) * 0.022
+                + Math.sin(time * 1.17 + idlePhase * 0.6) * 0.009;
+            pet.head.rotation.x = idleHeadPitch * idleWeight + headActionPitch * actionWeight;
+            pet.head.rotation.y = (Math.sin(time * 0.37 + idlePhase) * 0.045
+                + Math.sin(time * 0.91 + idlePhase * 1.4) * 0.012) * idleWeight
+                + (action === 'play' ? Math.sin(actionSeconds * 3.8 + idlePhase) * 0.1 : 0) * actionWeight;
+            pet.head.rotation.z = Math.sin(time * 0.59 + idlePhase * 0.8) * 0.018 * idleWeight
+                + (action === 'clean' ? Math.sin(actionSeconds * 6 + idlePhase) * 0.045 : 0) * actionWeight;
         }
         if (pet.tail) {
-            const idleTailY = Math.sin(time * 4.5) * 0.34;
+            const idleTailAmplitude = kind === 'dog' ? 0.2 : kind === 'cat' || kind === 'rabbit' ? 0.14 : 0.07;
+            const idleTailY = idleTailAmplitude
+                * (Math.sin(time * (kind === 'dog' ? 2.8 : 1.8) + idlePhase)
+                    + Math.sin(time * 4.6 + idlePhase * 1.3) * 0.2);
             const actionTailY = action === 'play'
-                ? Math.sin(actionSeconds * 12) * 0.68
+                ? Math.sin(actionSeconds * 7.5 + idlePhase) * 0.42
                 : action === 'feed'
-                    ? Math.sin(actionSeconds * 5) * 0.28
+                    ? Math.sin(actionSeconds * 3 + idlePhase) * 0.16
                     : action === 'clean'
-                        ? Math.sin(actionSeconds * 2) * 0.12
+                        ? Math.sin(actionSeconds * 1.5 + idlePhase) * 0.08
                         : action === 'rest'
-                            ? 0.04
+                            ? 0.025
                             : 0;
-            pet.tail.rotation.y = idleTailY * (1 - actionWeight) + actionTailY * actionWeight;
-            pet.tail.rotation.z = Math.sin(time * 3.2) * 0.11 * (1 - actionWeight)
-                + (action === 'play' ? Math.sin(actionSeconds * 9) * 0.2 : 0) * actionWeight;
+            pet.tail.rotation.y = idleTailY * idleWeight + actionTailY * actionWeight;
+            pet.tail.rotation.z = Math.sin(time * 1.9 + idlePhase) * 0.055 * idleWeight
+                + (action === 'play' ? Math.sin(actionSeconds * 5.2 + idlePhase) * 0.12 : 0) * actionWeight;
+            pet.tail.rotation.x = Math.sin(time * 1.3 + idlePhase * 0.4) * 0.035 * idleWeight;
         }
         if (pet.legs) {
             pet.legs.forEach(({ group: leg, side, isFront }) => {
                 let pose = 0;
                 if (action === 'feed' && isFront) {
-                    pose = kind === 'cat' ? -0.38 : -0.14;
+                    pose = kind === 'cat' ? -0.3 : -0.12;
                 } else if (action === 'play') {
-                    pose = Math.sin(actionSeconds * 11 + (isFront ? 0 : Math.PI)) * (isFront ? 0.4 : 0.22);
+                    pose = Math.sin(actionSeconds * 5.2 + (isFront ? 0 : Math.PI) + idlePhase) * (isFront ? 0.28 : 0.16);
                 } else if (action === 'clean' && isFront && side === 1) {
-                    pose = -0.9 - Math.abs(Math.sin(actionSeconds * 11)) * 0.32;
+                    pose = -0.72 - Math.abs(Math.sin(actionSeconds * 6 + idlePhase)) * 0.2;
                 } else if (action === 'rest') {
-                    pose = isFront ? -0.88 : 0.55;
+                    pose = isFront ? -0.72 : 0.42;
                 }
                 leg.rotation.x = pose * actionWeight;
             });
         }
         if (pet.ears) {
             pet.ears.forEach(({ group: ear, side, base }) => {
-                const idleEar = base + Math.sin(time * 2.1 + side) * 0.025;
+                const earPhase = (time + idlePhase * 0.3 + side * 0.5) % 7;
+                const earFlick = Math.max(0, 1 - Math.abs(earPhase - 4.5) / 0.16);
+                const idleEar = base + Math.sin(time * 1.1 + side + idlePhase) * 0.018
+                    + earFlick * side * 0.13;
                 const actionEar = action === 'play'
-                    ? base + Math.sin(actionSeconds * 9 + side) * 0.16
+                    ? base + Math.sin(actionSeconds * 4.8 + side + idlePhase) * 0.1
                     : action === 'clean'
                         ? base + side * 0.04
                         : base;
@@ -791,18 +1070,19 @@ function createViewer(viewer) {
             });
         }
         if (pet.eyes) {
-            const blink = (time % 4.2) > 4.02 ? 0.12 : 1;
             pet.eyes.forEach((eye) => {
-                eye.scale.y = blink * (1 - restPose * 0.92 - cleanPose * 0.2);
+                const blinkPhase = (time + idlePhase + eye.position.x * 0.2) % 5.2;
+                const blinkAmount = Math.max(0, 1 - Math.abs(blinkPhase - 5) / 0.12);
+                eye.scale.y = (1 - blinkAmount * 0.92) * (1 - restPose * 0.92 - cleanPose * 0.18);
             });
         }
         if (pet.wings) {
             pet.wings.forEach(({ group: wing, side }) => {
-                const idleFlap = Math.sin(time * 2.2) * 0.055;
+                const idleFlap = Math.sin(time * 1.45 + idlePhase + side * 0.2) * 0.025;
                 const actionFlap = action === 'play'
-                    ? Math.sin(actionSeconds * 15) * 0.62
+                    ? Math.sin(actionSeconds * 8.5 + idlePhase) * 0.42
                     : action === 'clean' && side === 1
-                        ? 0.22 + Math.sin(actionSeconds * 10) * 0.08
+                        ? 0.16 + Math.sin(actionSeconds * 5 + idlePhase) * 0.05
                         : action === 'rest'
                             ? 0.015
                             : action === 'feed'
@@ -815,10 +1095,19 @@ function createViewer(viewer) {
         }
         if (pet.beak) {
             pet.beak.rotation.x = action === 'feed'
-                ? Math.sin(actionSeconds * 14) * 0.28 * feedPose
+                    ? Math.sin(actionSeconds * 8 + idlePhase) * 0.2 * feedPose
                 : action === 'clean'
-                    ? Math.sin(actionSeconds * 10) * 0.12 * cleanPose
+                        ? Math.sin(actionSeconds * 6 + idlePhase) * 0.08 * cleanPose
                     : 0;
+        }
+        if (pet.jaw) {
+            const chewing = action === 'feed'
+                    ? Math.max(0, Math.sin(actionSeconds * 6.5 + idlePhase)) * 0.16 * feedPose
+                    : action === 'play'
+                        ? Math.max(0, Math.sin(actionSeconds * 3.2 + idlePhase)) * 0.12 * playPose
+                        : 0;
+            pet.jaw.visible = chewing > 0.025;
+            pet.jaw.rotation.x = chewing * 0.55;
         }
 
         const feeding = action === 'feed' ? feedPose : 0;
@@ -841,22 +1130,33 @@ function createViewer(viewer) {
         }
 
         const cleaning = action === 'clean' ? cleanPose : 0;
-        const headPosition = new THREE.Vector3();
-        pet.head.getWorldPosition(headPosition);
-        group.worldToLocal(headPosition);
-        [activityProps.bubbles, activityProps.drops].forEach((particles, particleType) => {
-            particles.forEach((particle, index) => {
-                const phase = (actionSeconds * 0.75 + index / particles.length) % 1;
-                const opacity = cleaning * Math.sin(phase * Math.PI) * 0.82;
-                particle.visible = opacity > 0.015;
-                particle.position.set(
-                    headPosition.x + Math.sin(time * 2.7 + index) * 0.28,
-                    headPosition.y + (particleType === 0 ? -0.28 + phase * 0.82 : 0.8 - phase * 0.92),
-                    headPosition.z + 0.14 + Math.cos(time * 2 + index) * 0.12,
-                );
-                particle.scale.setScalar((particleType === 0 ? 1 : 0.62) * (0.45 + Math.sin(phase * Math.PI) * 0.55));
-                particle.material.opacity = opacity;
+        if (pet.head) {
+            const headPosition = new THREE.Vector3();
+            pet.head.getWorldPosition(headPosition);
+            group.worldToLocal(headPosition);
+            [activityProps.bubbles, activityProps.drops].forEach((particles, particleType) => {
+                particles.forEach((particle, index) => {
+                    const phase = (actionSeconds * 0.75 + index / particles.length) % 1;
+                    const opacity = cleaning * Math.sin(phase * Math.PI) * 0.82;
+                    particle.visible = opacity > 0.015;
+                    particle.position.set(
+                        headPosition.x + Math.sin(time * 2.7 + index) * 0.28,
+                        headPosition.y + (particleType === 0 ? -0.28 + phase * 0.82 : 0.8 - phase * 0.92),
+                        headPosition.z + 0.14 + Math.cos(time * 2 + index) * 0.12,
+                    );
+                    particle.scale.setScalar((particleType === 0 ? 1 : 0.62) * (0.45 + Math.sin(phase * Math.PI) * 0.55));
+                    particle.material.opacity = opacity;
+                });
             });
+        }
+
+        memorial?.fireflies.forEach(({ light, center, phase }) => {
+            light.position.set(
+                center.x + Math.sin(time * 0.7 + phase) * 0.1,
+                center.y + Math.sin(time * 1.2 + phase) * 0.08,
+                center.z + Math.cos(time * 0.6 + phase) * 0.08,
+            );
+            light.material.opacity = 0.35 + (Math.sin(time * 1.7 + phase) + 1) * 0.25;
         });
 
         if (action === 'hatch' && hatchEgg !== null) {
@@ -934,6 +1234,10 @@ function createViewer(viewer) {
 
     return {
         setAction(nextAction) {
+            if (isDeceased) {
+                return;
+            }
+
             action = nextAction;
             actionStartedAt = performance.now();
             if (action === 'hatch') {
@@ -962,6 +1266,10 @@ function createViewer(viewer) {
             resizeObserver.disconnect();
             renderer.setAnimationLoop(null);
             renderer.dispose();
+            if (memorial !== null) {
+                memorial.plaqueTexture.dispose();
+                memorialTextures.delete(memorial.plaqueTexture);
+            }
             scene.traverse((object) => {
                 if (object.geometry) {
                     object.geometry.dispose();
@@ -1218,4 +1526,8 @@ window.addEventListener('pagehide', () => {
     eggObserver.disconnect();
     eggViewers.forEach((viewer) => viewer.dispose());
     eggViewers.clear();
+    coatTextures.forEach((texture) => texture.dispose());
+    coatTextures.clear();
+    memorialTextures.forEach((texture) => texture.dispose());
+    memorialTextures.clear();
 }, { once: true });

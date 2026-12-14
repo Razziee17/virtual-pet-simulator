@@ -16,12 +16,26 @@ class MiniGameController extends Controller
         'treat-shuffle' => [
             'name' => 'Treat Shuffle',
             'description' => 'Watch the cups and pick the one hiding the treat.',
+            'category' => 'Quick game',
             'reward' => 25,
         ],
         'pet-trivia' => [
             'name' => 'Pet Trivia',
             'description' => 'Answer a quick question about animal care.',
+            'category' => 'Knowledge game',
             'reward' => 35,
+        ],
+        'pawprint-detective' => [
+            'name' => 'Pawprint Detective',
+            'description' => 'Use the clues to discover which animal left the tracks.',
+            'category' => 'Mystery game',
+            'reward' => 40,
+        ],
+        'care-challenge' => [
+            'name' => 'Pet Care Challenge',
+            'description' => 'Make the kindest choice in a little pet-care scenario.',
+            'category' => 'Care game',
+            'reward' => 45,
         ],
     ];
 
@@ -60,6 +74,8 @@ class MiniGameController extends Controller
         [$prompt, $choices, $answer] = match ($validated['game']) {
             'treat-shuffle' => $this->createTreatShuffle(),
             'pet-trivia' => $this->createTriviaQuestion(),
+            'pawprint-detective' => $this->createPawprintQuestion(),
+            'care-challenge' => $this->createCareChallenge(),
         };
 
         $round = $request->user()->miniGameRounds()->create([
@@ -155,6 +171,58 @@ class MiniGameController extends Controller
     private function createTriviaQuestion(): array
     {
         $question = Arr::random(self::TRIVIA_QUESTIONS);
+
+        return [$question['prompt'], $question['choices'], $question['answer']];
+    }
+
+    /**
+     * @return array{string, list<string>, string}
+     */
+    private function createPawprintQuestion(): array
+    {
+        $question = Arr::random([
+            [
+                'prompt' => 'This animal has feathers, a beak, and can mimic sounds. Who left the tracks?',
+                'choices' => ['Parrot', 'Rabbit', 'Cat'],
+                'answer' => 'Parrot',
+            ],
+            [
+                'prompt' => 'This pet has long ears, a twitching nose, and loves to hop. Who is it?',
+                'choices' => ['Dog', 'Bunny', 'Budgie'],
+                'answer' => 'Bunny',
+            ],
+            [
+                'prompt' => 'This companion has whiskers, retractable claws, and a fondness for naps. Who is it?',
+                'choices' => ['Cat', 'Duckling', 'Rabbit'],
+                'answer' => 'Cat',
+            ],
+        ]);
+
+        return [$question['prompt'], $question['choices'], $question['answer']];
+    }
+
+    /**
+     * @return array{string, list<string>, string}
+     */
+    private function createCareChallenge(): array
+    {
+        $question = Arr::random([
+            [
+                'prompt' => 'Your pet looks thirsty after playing. What should you do?',
+                'choices' => ['Offer fresh water', 'Hide the water bowl', 'Wait until tomorrow'],
+                'answer' => 'Offer fresh water',
+            ],
+            [
+                'prompt' => 'Your pet has a dirty coat. What is the caring choice?',
+                'choices' => ['Give them a gentle clean', 'Ignore it', 'Use a loud vacuum'],
+                'answer' => 'Give them a gentle clean',
+            ],
+            [
+                'prompt' => 'Your pet is sleepy and low on energy. What helps most?',
+                'choices' => ['Let them rest', 'Keep them running', 'Skip their quiet time'],
+                'answer' => 'Let them rest',
+            ],
+        ]);
 
         return [$question['prompt'], $question['choices'], $question['answer']];
     }

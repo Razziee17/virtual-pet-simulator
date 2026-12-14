@@ -19,7 +19,9 @@ class MiniGameTest extends TestCase
         $this->get(route('mini-games.index'))
             ->assertOk()
             ->assertSee('Treat Shuffle')
-            ->assertSee('Pet Trivia');
+            ->assertSee('Pet Trivia')
+            ->assertSee('Pawprint Detective')
+            ->assertSee('Pet Care Challenge');
 
         $this->post(route('mini-games.rounds.start'), ['game' => 'treat-shuffle'])
             ->assertRedirect();
@@ -84,6 +86,34 @@ class MiniGameTest extends TestCase
             'game' => 'pet-trivia',
             'won' => true,
         ]);
+    }
+
+    public function test_the_new_mini_games_award_their_listed_rewards(): void
+    {
+        $user = User::factory()->create(['coins' => 0]);
+
+        foreach ([
+            'pawprint-detective' => 40,
+            'care-challenge' => 45,
+        ] as $game => $reward) {
+            $this->actingAs($user)
+                ->post(route('mini-games.rounds.start'), ['game' => $game])
+                ->assertRedirect();
+            $round = $user->miniGameRounds()->latest('id')->firstOrFail();
+
+            $this->post(route('mini-games.rounds.answer', $round), ['answer' => $round->correct_answer])
+                ->assertRedirect(route('mini-games.rounds.show', $round))
+                ->assertSessionHas('status', "Correct! You earned {$reward} coins.");
+
+            $this->assertDatabaseHas('mini_game_rounds', [
+                'id' => $round->id,
+                'game' => $game,
+                'reward_coins' => $reward,
+                'won' => true,
+            ]);
+        }
+
+        $this->assertDatabaseHas('users', ['id' => $user->id, 'coins' => 85]);
     }
 
     public function test_game_rounds_are_private_to_their_owner(): void
