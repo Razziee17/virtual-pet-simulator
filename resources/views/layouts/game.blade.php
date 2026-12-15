@@ -215,7 +215,7 @@
             *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
         }
     </style>
-    @vite('resources/js/app.js')
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body>
 <div class="shell">
@@ -226,10 +226,10 @@
         </a>
         <nav class="nav" aria-label="Main navigation">
             @auth
-                <a href="{{ route('garden') }}">My pets</a>
-                <a href="{{ route('mini-games.index') }}">Mini-games</a>
-                <a href="{{ route('shop.index') }}">Shop</a>
-                <span class="inventory-pill" aria-label="Coin balance">🪙 {{ auth()->user()->coins }}</span>
+                <a href="{{ route('garden') }}" @class(['is-active' => request()->routeIs('garden')]) @if (request()->routeIs('garden')) aria-current="page" @endif>My pets</a>
+                <a href="{{ route('mini-games.index') }}" @class(['is-active' => request()->routeIs('mini-games.*')]) @if (request()->routeIs('mini-games.*')) aria-current="page" @endif>Mini-games</a>
+                <a href="{{ route('shop.index') }}" @class(['is-active' => request()->routeIs('shop.*')]) @if (request()->routeIs('shop.*')) aria-current="page" @endif>Shop</a>
+                <span class="inventory-pill inventory-pill--coin" aria-label="Coin balance">🪙 {{ auth()->user()->coins }}</span>
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit">Sign out</button>

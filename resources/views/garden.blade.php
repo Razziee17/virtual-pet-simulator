@@ -11,9 +11,9 @@
             <p>Care for your one companion at a time and keep them safe every day.</p>
         </div>
         <div class="actions">
-            <span class="inventory-pill" aria-label="Coin balance">🪙 {{ $coinBalance }} coins</span>
-            <span class="inventory-pill" aria-label="Food portions">{{ $foodCount }} food portions</span>
-            <span class="inventory-pill" aria-label="Medicine supplies">{{ $medicineCount }} medicine supplies</span>
+            <span class="inventory-pill inventory-pill--coin" aria-label="Coin balance">🪙 {{ $coinBalance }} coins</span>
+            <span class="inventory-pill inventory-pill--food" aria-label="Food portions">🍓 {{ $foodCount }} meals</span>
+            <span class="inventory-pill inventory-pill--medicine" aria-label="Medicine supplies">🩹 {{ $medicineCount }} doses</span>
             <a class="button secondary" href="{{ route('mini-games.index') }}">Play for coins</a>
             <a class="button secondary" href="{{ route('shop.index') }}">Visit shop</a>
         </div>

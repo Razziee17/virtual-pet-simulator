@@ -7,3 +7,630 @@
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
 }
+
+:root {
+    --ink: #342b35;
+    --muted: #7d7480;
+    --paper: #fffaf6;
+    --accent: #b9654d;
+    --accent-dark: #8e4939;
+    --accent-soft: #f8e9df;
+    --line: #ede4df;
+    --surface-shadow: 0 16px 38px rgb(75 54 46 / 7%);
+}
+
+html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 92px;
+}
+
+body {
+    background:
+        radial-gradient(ellipse at 2% 12%, rgb(245 224 207 / 34%), transparent 34rem),
+        radial-gradient(ellipse at 96% 72%, rgb(224 236 215 / 28%), transparent 38rem),
+        var(--paper);
+}
+
+.topbar {
+    position: sticky;
+    z-index: 5;
+    top: 0;
+    background: rgb(255 252 249 / 88%);
+    backdrop-filter: blur(16px);
+}
+
+.brand-mark {
+    box-shadow: inset 0 0 0 1px rgb(185 101 77 / 8%);
+}
+
+.nav a,
+.nav button {
+    transition: color .18s ease;
+}
+
+.nav a:focus-visible,
+.nav button:focus-visible,
+.button:focus-visible,
+.shop-earn-link:focus-visible,
+.game-choice:focus-within,
+.placement-choice:focus-visible,
+input:focus-visible,
+select:focus-visible {
+    outline: 3px solid rgb(116 151 123 / 45%);
+    outline-offset: 3px;
+}
+
+.nav a.is-active {
+    color: var(--accent-dark);
+    font-weight: 700;
+}
+
+.nav a.is-active::after {
+    display: block;
+    height: 2px;
+    margin-top: 3px;
+    border-radius: 2px;
+    background: var(--coral);
+    content: "";
+}
+
+.button {
+    box-shadow: 0 5px 13px rgb(142 73 57 / 13%);
+    transition: transform .18s ease, background .18s ease, box-shadow .18s ease;
+}
+
+.button:hover {
+    box-shadow: 0 8px 18px rgb(142 73 57 / 19%);
+}
+
+.button:active {
+    transform: translateY(0) scale(.98);
+}
+
+.button.secondary {
+    box-shadow: none;
+}
+
+.page {
+    padding-top: clamp(32px, 5vw, 58px);
+}
+
+.page-heading {
+    align-items: center;
+}
+
+.page-heading h1 {
+    line-height: 1.08;
+}
+
+.page-heading p {
+    max-width: 56ch;
+    line-height: 1.65;
+}
+
+.card {
+    border-color: rgb(237 228 223 / 88%);
+    box-shadow: var(--surface-shadow);
+}
+
+.egg-card,
+.game-card,
+.shop-card {
+    transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease;
+}
+
+.egg-card:hover,
+.game-card:hover,
+.shop-card:hover {
+    transform: translateY(-3px);
+    border-color: #e4cfc3;
+    box-shadow: 0 20px 44px rgb(75 54 46 / 11%);
+}
+
+.garden-card {
+    scroll-margin-top: 88px;
+    background: linear-gradient(155deg, #fff 0%, #fffdfa 100%);
+}
+
+.pet-reveal {
+    background: linear-gradient(115deg, #fff9e9, #fff5f1 62%, #f5f7ed);
+}
+
+.pet-model-viewer {
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 75%);
+}
+
+.pet-model-hint {
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: rgb(255 252 247 / 78%);
+    backdrop-filter: blur(6px);
+}
+
+.inventory-pill {
+    box-shadow: 0 3px 10px rgb(75 54 46 / 4%);
+    white-space: nowrap;
+}
+
+.inventory-pill--coin {
+    border-color: #f1dfab;
+    background: #fff8df;
+    color: #80621f;
+}
+
+.inventory-pill--food {
+    border-color: #f0d7c9;
+    background: #fff4ed;
+}
+
+.inventory-pill--medicine {
+    border-color: #dce8d7;
+    background: #f4f8ef;
+    color: #55744f;
+}
+
+.shop-wallet {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.shop-intro {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin: -2px 0 24px;
+    padding: 16px 19px;
+    border: 1px solid #ecdfd5;
+    border-radius: 18px;
+    background: linear-gradient(105deg, #fff6ec, #fffdf9 68%, #f4f7ed);
+}
+
+.shop-intro-icon {
+    display: grid;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 auto;
+    place-items: center;
+    border-radius: 15px;
+    background: #f5e5d7;
+    font-size: 23px;
+}
+
+.shop-intro strong {
+    font-size: 14px;
+}
+
+.shop-intro p {
+    margin: 3px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.shop-earn-link {
+    margin-left: auto;
+    color: var(--accent-dark);
+    font-size: 12px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.shop-earn-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+.shop-grid {
+    align-items: stretch;
+}
+
+.shop-card {
+    display: grid;
+    grid-template-columns: minmax(112px, 150px) minmax(0, 1fr);
+    align-content: start;
+    column-gap: 22px;
+    padding: 24px;
+}
+
+.shop-product-art {
+    display: grid;
+    min-height: 150px;
+    grid-row: span 2;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid rgb(237 228 223 / 75%);
+    border-radius: 20px;
+}
+
+.shop-product-art--food {
+    background: radial-gradient(circle at 50% 34%, #fffdf7, #f8eade 74%);
+}
+
+.shop-product-art--medicine {
+    background: radial-gradient(circle at 50% 32%, #fffdf4, #eaf1e4 74%);
+}
+
+.shop-product-art svg {
+    width: min(100%, 150px);
+    height: auto;
+    overflow: visible;
+    filter: drop-shadow(0 8px 7px rgb(91 66 48 / 12%));
+    transition: transform .24s ease;
+}
+
+.shop-card:hover .shop-product-art svg {
+    transform: translateY(-3px) rotate(-2deg);
+}
+
+.shop-product-copy h2 {
+    margin: 6px 0;
+    font-size: 21px;
+    letter-spacing: -.03em;
+}
+
+.shop-product-copy p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.shop-product-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 14px;
+}
+
+.shop-price,
+.shop-stock {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 32px;
+    padding: 6px 9px;
+    border-radius: 10px;
+    background: #fff6dc;
+    color: #775c25;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.shop-price small {
+    font-size: 10px;
+    font-weight: 600;
+}
+
+.shop-stock {
+    background: #f3f5ef;
+    color: #61715c;
+    font-weight: 700;
+}
+
+.shop-card form {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: end;
+    gap: 12px;
+    margin-top: 22px;
+    padding-top: 17px;
+    border-top: 1px solid #f1ebe6;
+}
+
+.shop-card label {
+    width: min(180px, 42%);
+    gap: 7px;
+    color: var(--muted);
+}
+
+.shop-card select {
+    width: 100%;
+    min-height: 44px;
+    padding: 0 34px 0 12px;
+    border-color: #e8dfd8;
+    border-radius: 12px;
+    font-weight: 600;
+}
+
+.shop-card .button {
+    min-height: 44px;
+    flex: 1 1 auto;
+}
+
+.shop-card .button:disabled,
+.shop-card select:disabled {
+    cursor: not-allowed;
+}
+
+.shop-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-top: 25px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+.game-grid {
+    gap: 18px;
+}
+
+.game-card {
+    position: relative;
+    display: flex;
+    min-height: 250px;
+    flex-direction: column;
+    align-items: flex-start;
+    overflow: hidden;
+    padding: 23px;
+    background: linear-gradient(145deg, #fff 20%, #fffdfa);
+}
+
+.game-card::after {
+    position: absolute;
+    right: -40px;
+    bottom: -82px;
+    width: 180px;
+    height: 180px;
+    border-radius: 50%;
+    background: rgb(247 233 218 / 45%);
+    content: "";
+    pointer-events: none;
+}
+
+.game-card--pet-trivia::after {
+    background: rgb(231 238 218 / 54%);
+}
+
+.game-card--pawprint-detective::after {
+    background: rgb(232 231 246 / 58%);
+}
+
+.game-card--care-challenge::after {
+    background: rgb(250 229 226 / 60%);
+}
+
+.game-card-top {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 17px;
+}
+
+.game-icon {
+    display: grid;
+    width: 50px;
+    height: 50px;
+    place-items: center;
+    border: 1px solid rgb(237 228 223 / 85%);
+    border-radius: 17px;
+    background: #fff5e9;
+    font-size: 25px;
+}
+
+.game-card--pet-trivia .game-icon {
+    background: #f2f6e8;
+}
+
+.game-card--pawprint-detective .game-icon {
+    background: #f1effb;
+}
+
+.game-card--care-challenge .game-icon {
+    background: #fff0ed;
+}
+
+.game-reward {
+    padding: 8px 11px;
+    border: 1px solid #f1e2b9;
+    border-radius: 999px;
+    background: #fff8e4;
+    color: #80621f;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.game-card h2 {
+    margin: 5px 0 0;
+    font-size: 20px;
+    letter-spacing: -.025em;
+}
+
+.game-card p {
+    max-width: 48ch;
+    margin: 9px 0 18px;
+    font-size: 13px;
+}
+
+.game-card form {
+    z-index: 1;
+    width: 100%;
+    margin-top: auto;
+}
+
+.game-card .button {
+    width: 100%;
+    justify-content: space-between;
+}
+
+.game-round-list {
+    padding: 18px;
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    background: rgb(255 255 255 / 82%);
+}
+
+.game-round-list .section-title {
+    margin: 0 0 13px;
+}
+
+.game-round-row {
+    align-items: center;
+    border: 1px solid #f0ebe6;
+    background: #fffdfa;
+}
+
+.game-round-row strong {
+    font-size: 13px;
+}
+
+.round-status {
+    padding: 5px 9px;
+    border-radius: 999px;
+    background: #f2f0ed;
+    color: #716974;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.round-status--pending {
+    background: #fff4dc;
+    color: #80621f;
+}
+
+.round-status--won {
+    background: #edf5e9;
+    color: #35563c;
+}
+
+.game-choice {
+    transition: border-color .18s ease, background .18s ease, transform .18s ease;
+}
+
+.game-choice:has(input:checked) {
+    border-color: #b5c8ae;
+    background: #f5f8f1;
+}
+
+.alert {
+    border: 1px solid #dfe9d9;
+    box-shadow: 0 5px 16px rgb(53 86 60 / 5%);
+}
+
+.alert.error {
+    border-color: #f0d7cf;
+}
+
+@media (max-width: 760px) {
+    .shop-wallet {
+        justify-content: flex-start;
+    }
+
+    .shop-intro {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .shop-earn-link {
+        width: 100%;
+        margin-left: 58px;
+    }
+
+    .shop-card {
+        grid-template-columns: 110px minmax(0, 1fr);
+        gap: 16px;
+        padding: 18px;
+    }
+
+    .shop-product-art {
+        min-height: 130px;
+    }
+
+    .game-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 520px) {
+    html {
+        scroll-padding-top: 76px;
+    }
+
+    .shop-intro {
+        gap: 10px;
+        padding: 13px;
+    }
+
+    .shop-earn-link {
+        margin-left: 0;
+    }
+
+    .shop-grid,
+    .game-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .shop-card {
+        grid-template-columns: 96px minmax(0, 1fr);
+        gap: 13px;
+        padding: 15px;
+    }
+
+    .shop-product-art {
+        min-height: 112px;
+    }
+
+    .shop-product-copy h2 {
+        font-size: 18px;
+    }
+
+    .shop-card form {
+        gap: 9px;
+        margin-top: 15px;
+    }
+
+    .shop-card label {
+        width: 38%;
+    }
+
+    .shop-card .button {
+        padding: 0 10px;
+        font-size: 12px;
+    }
+
+    .shop-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .game-card {
+        min-height: 225px;
+    }
+
+    .topbar {
+        flex-wrap: wrap;
+        gap: 10px 16px;
+    }
+
+    .nav {
+        width: 100%;
+        justify-content: space-between;
+        gap: 10px;
+        font-size: 12px;
+    }
+
+    .nav .inventory-pill {
+        display: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+
+    .egg-card,
+    .game-card,
+    .shop-card,
+    .shop-product-art svg,
+    .button,
+    .game-choice {
+        transition: none;
+    }
+}

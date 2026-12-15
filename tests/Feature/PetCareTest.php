@@ -241,7 +241,7 @@ class PetCareTest extends TestCase
         $this->actingAs($owner)
             ->get(route('garden'))
             ->assertOk()
-            ->assertSee('2 medicine supplies')
+            ->assertSee('2 doses')
             ->assertSee('Give medicine');
 
         $this->actingAs($owner)

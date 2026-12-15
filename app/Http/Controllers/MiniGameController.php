@@ -62,6 +62,7 @@ class MiniGameController extends Controller
         return view('mini-games.index', [
             'games' => self::GAMES,
             'rounds' => $request->user()->miniGameRounds()->latest()->limit(5)->get(),
+            'coinBalance' => $request->user()->coins,
         ]);
     }
 

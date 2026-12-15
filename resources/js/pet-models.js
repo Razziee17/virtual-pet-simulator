@@ -198,6 +198,28 @@ function addEyes(parent, color, spacing, y, z, size = 0.085) {
     return eyes;
 }
 
+function addWhiskers(parent, color = 0x766e69) {
+    const whiskerMaterial = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.88,
+    });
+
+    [-1, 1].forEach((side) => {
+        for (let index = 0; index < 3; index += 1) {
+            const offset = index - 1;
+            const start = new THREE.Vector3(side * 0.16, -0.22 + offset * 0.04, 0.58);
+            const middle = new THREE.Vector3(side * 0.37, -0.2 + offset * 0.07, 0.62);
+            const end = new THREE.Vector3(side * (0.62 + index * 0.025), -0.17 + offset * 0.14, 0.56);
+            const curve = new THREE.QuadraticBezierCurve3(start, middle, end);
+            const whisker = new THREE.Mesh(
+                new THREE.TubeGeometry(curve, 12, 0.006, 5, false),
+                whiskerMaterial,
+            );
+            parent.add(whisker);
+        }
+    });
+}
+
 function buildDog(species, parent, coatColor) {
     const look = findLook(species, dogLooks, 'golden');
     look.fur = coatColor ?? look.fur;
@@ -227,6 +249,9 @@ function buildDog(species, parent, coatColor) {
                 coatMaterial(look.fur),
             ), 0, lengthLeg / 2, 0);
             add(leg, furSphere(0.16, look.chest, [1, 0.55, 1.25]), 0, 0.06, 0.06);
+            [-1, 0, 1].forEach((toe) => {
+                add(leg, furSphere(0.065, look.chest, [0.9, 0.62, 1]), toe * 0.085, 0.045, 0.17);
+            });
             add(dog, leg, side * 0.35, 0, z);
             legs.push({ group: leg, side, isFront: z > 0 });
         });
@@ -235,8 +260,10 @@ function buildDog(species, parent, coatColor) {
     const head = new THREE.Group();
     add(bodyGroup, head, 0, headY - bodyY, headZ);
     head.add(furSphere(0.5, look.fur, [1, 1, 0.95]));
-    add(head, furSphere(0.24, look.cheeks ?? look.chest, [1.1, 0.8, 1]), 0, -0.17, 0.4);
-    add(head, eyeSphere(0.09, 0x28232b, [1.2, 0.9, 0.8]), 0, -0.07, 0.64);
+    [-1, 1].forEach((side) => {
+        add(head, furSphere(0.17, look.cheeks ?? look.chest, [0.9, 0.7, 0.8]), side * 0.12, -0.17, 0.47);
+    });
+    add(head, eyeSphere(0.09, 0x28232b, [1.25, 0.85, 0.72]), 0, -0.19, 0.63);
 
     const jaw = new THREE.Group();
     add(jaw, sphere(0.13, 0x44343a, [1, 0.42, 0.8]), 0, -0.29, 0.45);
@@ -307,6 +334,9 @@ function buildCat(species, parent, rabbit = false, coatColor = null) {
 
         const paw = add(animal, new THREE.Group(), side * 0.32, 0.17, 0.8);
         paw.add(furSphere(0.2, look.chest, [1, 0.55, 1.2]));
+        [-1, 0, 1].forEach((toe) => {
+            add(paw, furSphere(0.075, look.chest, [0.9, 0.62, 1]), toe * 0.095, -0.035, 0.17);
+        });
         legs.push({ group: paw, side, isFront: true });
     });
 
@@ -314,7 +344,10 @@ function buildCat(species, parent, rabbit = false, coatColor = null) {
     add(bodyGroup, head, 0, 0.98, 0.53);
     head.add(furSphere(0.58, furColor));
     add(head, furSphere(0.28, look.chest, [1.15, 0.78, 0.7]), 0, -0.22, 0.43);
-    add(head, eyeSphere(0.07, 0x55383b, [1.1, 0.85, 0.7]), 0, -0.08, 0.68);
+    add(head, sphere(0.055, 0xc77d83, [1.2, 0.78, 0.7]), 0, -0.2, 0.67);
+    add(head, sphere(0.11, look.chest, [1.2, 0.72, 0.62]), -0.12, -0.22, 0.55);
+    add(head, sphere(0.11, look.chest, [1.2, 0.72, 0.62]), 0.12, -0.22, 0.55);
+    addWhiskers(head, rabbit ? 0x8c8176 : 0x766e69);
 
     const jaw = new THREE.Group();
     add(jaw, sphere(0.12, 0x49343b, [1, 0.38, 0.72]), 0, -0.32, 0.46);
@@ -435,6 +468,11 @@ function buildBird(species, parent, coatColor) {
         const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.38, 10), material(0xd28a53));
         add(bird, leg, side * 0.2, 0.9, 0.08);
         add(bird, sphere(0.12, 0xd28a53, [1.2, 0.35, 1]), side * 0.2, 0.72, 0.12);
+        [-1, 0, 1].forEach((toe) => {
+            const footToe = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.025, 0.24, 8), material(0xd28a53));
+            footToe.rotation.x = Math.PI / 2;
+            add(bird, footToe, side * 0.2 + toe * 0.055, 0.7, 0.23);
+        });
     });
 
     parent.add(bird);
